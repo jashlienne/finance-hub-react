@@ -1,0 +1,78 @@
+{
+  "finance": {
+    "superadmin": [
+      "approve",
+      "archive_reconciled",
+      "close_period",
+      "confirm_bank_change",
+      "export_data",
+      "import_statement",
+      "manage_commission",
+      "manage_settings",
+      "manage_technical_setup",
+      "manage_users",
+      "post_ledger_entry",
+      "prepare_payout",
+      "prepare_refund",
+      "reconcile",
+      "record_expense",
+      "record_order",
+      "release_payout",
+      "reopen_period",
+      "request_bank_change",
+      "review_commission_statements",
+      "run_operational_reports",
+      "run_profit_reports",
+      "submit_for_approval",
+      "view_audit_log",
+      "view_dashboard",
+      "view_ledger",
+      "view_own_commission",
+      "view_own_statements",
+      "view_profit_and_cash",
+      "view_team_performance",
+      "view_transactions",
+      "void_expense"
+    ],
+    "finance_staff": [
+      "archive_reconciled",
+      "import_statement",
+      "prepare_payout",
+      "prepare_refund",
+      "reconcile",
+      "record_expense",
+      "request_bank_change",
+      "run_operational_reports",
+      "submit_for_approval",
+      "view_dashboard",
+      "view_ledger",
+      "view_transactions"
+    ],
+    "sales_manager": [
+      "review_commission_statements",
+      "view_team_performance"
+    ],
+    "sales_rep": [
+      "view_own_commission"
+    ],
+    "partner": [
+      "view_own_statements"
+    ],
+    "auditor": [
+      "export_data",
+      "run_operational_reports",
+      "view_audit_log",
+      "view_ledger",
+      "view_transactions"
+    ],
+    "it_admin": [
+      "manage_technical_setup"
+    ],
+    "system": [
+      "import_statement",
+      "post_ledger_entry",
+      "reconcile",
+      "record_order"
+    ]
+  }
+}

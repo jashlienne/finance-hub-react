@@ -1,0 +1,25 @@
+from apps.platform.core.enums import StrEnum
+
+
+class TngStatus(StrEnum):
+    PENDING_SETTLEMENT = "PENDING_SETTLEMENT"
+    MATCHED = "MATCHED"
+    AMOUNT_MISMATCH = "AMOUNT_MISMATCH"
+
+
+class DeliveryStatus(StrEnum):
+    DISPATCHED = "DISPATCHED"
+    DELIVERED = "DELIVERED"
+    CANCELLED = "CANCELLED"
+
+
+class DeliveryReconStatus(StrEnum):
+    UNRECONCILED = "UNRECONCILED"
+    MATCHED_PROFITABLE = "MATCHED_PROFITABLE"
+    MATCHED_SUBSIDIZED = "MATCHED_SUBSIDIZED"
+    SURCHARGE_ALERT = "SURCHARGE_ALERT"
+
+
+class PayoutStatus(StrEnum):
+    UNPAID = "UNPAID"
+    PAID = "PAID"

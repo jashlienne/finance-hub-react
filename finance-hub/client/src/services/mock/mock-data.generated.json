@@ -1,0 +1,1381 @@
+{
+  "summary": {
+    "boss": {
+      "totals": {
+        "total_orders": 13,
+        "gross_merchandise_value": "720.50",
+        "gross_food_sales": "597.00",
+        "platform_fees": "23.50",
+        "customer_delivery_fees": "100.00",
+        "commission_earned": "59.70",
+        "partner_payables": "537.30",
+        "delivery_cost": "98.00",
+        "delivery_margin": "2.00",
+        "tng_mdr_total": "8.64",
+        "opex_total": "117.00",
+        "platform_revenue": "83.20",
+        "gross_retained": "85.20",
+        "net_profit": "-40.44",
+        "net_margin_pct": "-5.6"
+      },
+      "waterfall": [
+        {
+          "id": "inflow",
+          "title": "1. Inflow from TNG",
+          "profit_only": false,
+          "rows": [
+            {
+              "label": "Food sales",
+              "value": "597.00"
+            },
+            {
+              "label": "Platform fee",
+              "value": "23.50"
+            },
+            {
+              "label": "Delivery paid",
+              "value": "100.00"
+            }
+          ],
+          "total": {
+            "label": "Gross total",
+            "value": "720.50"
+          }
+        },
+        {
+          "id": "take",
+          "title": "2. Mak-Online take",
+          "profit_only": true,
+          "rows": [
+            {
+              "label": "Food commission",
+              "value": "59.70"
+            },
+            {
+              "label": "Platform fee",
+              "value": "23.50"
+            },
+            {
+              "label": "Delivery margin",
+              "value": "2.00"
+            }
+          ],
+          "total": {
+            "label": "Net platform revenue",
+            "value": "85.20"
+          }
+        },
+        {
+          "id": "outflows",
+          "title": "3. Partner outflows",
+          "profit_only": false,
+          "rows": [
+            {
+              "label": "Partner share",
+              "value": "537.30"
+            },
+            {
+              "label": "Delivery (Lalamove)",
+              "value": "98.00"
+            },
+            {
+              "label": "TNG MDR",
+              "value": "8.64"
+            }
+          ],
+          "total": {
+            "label": "External outflows",
+            "value": "643.94"
+          }
+        },
+        {
+          "id": "profit",
+          "title": "4. Operating profit",
+          "profit_only": true,
+          "rows": [
+            {
+              "label": "Gross retained",
+              "value": "85.20"
+            },
+            {
+              "label": "Operating expenses",
+              "value": "-117.00"
+            },
+            {
+              "label": "TNG MDR",
+              "value": "-8.64"
+            }
+          ],
+          "total": {
+            "label": "Net profit",
+            "value": "-40.44"
+          }
+        }
+      ]
+    },
+    "finance_staff": {
+      "totals": {
+        "total_orders": 13,
+        "gross_merchandise_value": "720.50",
+        "gross_food_sales": "597.00",
+        "platform_fees": "23.50",
+        "customer_delivery_fees": "100.00",
+        "partner_payables": "537.30",
+        "delivery_cost": "98.00",
+        "tng_mdr_total": "8.64",
+        "opex_total": "117.00"
+      },
+      "waterfall": [
+        {
+          "id": "inflow",
+          "title": "1. Inflow from TNG",
+          "profit_only": false,
+          "rows": [
+            {
+              "label": "Food sales",
+              "value": "597.00"
+            },
+            {
+              "label": "Platform fee",
+              "value": "23.50"
+            },
+            {
+              "label": "Delivery paid",
+              "value": "100.00"
+            }
+          ],
+          "total": {
+            "label": "Gross total",
+            "value": "720.50"
+          }
+        },
+        {
+          "id": "outflows",
+          "title": "3. Partner outflows",
+          "profit_only": false,
+          "rows": [
+            {
+              "label": "Partner share",
+              "value": "537.30"
+            },
+            {
+              "label": "Delivery (Lalamove)",
+              "value": "98.00"
+            },
+            {
+              "label": "TNG MDR",
+              "value": "8.64"
+            }
+          ],
+          "total": {
+            "label": "External outflows",
+            "value": "643.94"
+          }
+        }
+      ]
+    }
+  },
+  "orders": {
+    "boss": [
+      {
+        "order_ref": "MAK-2026-1001",
+        "ordered_at": "2026-10-01T10:15:00Z",
+        "partner_id": "chef-01",
+        "partner_name": "Aini's Sambal & Lauk Kampung",
+        "customer_name": "Farid Kamil",
+        "food_subtotal": "40",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "7",
+        "total_amount": "48.5",
+        "commission_amount": "4",
+        "partner_share": "36",
+        "lalamove_cost": "6.5",
+        "delivery_margin": "0.50",
+        "mdr_amount": "0.58",
+        "platform_net": "5.42",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823101",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8801",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1002",
+        "ordered_at": "2026-10-01T10:45:00Z",
+        "partner_id": "chef-02",
+        "partner_name": "Rizal Nasi Lemak Kukus Royale",
+        "customer_name": "Nurul Huda",
+        "food_subtotal": "25",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "5.5",
+        "total_amount": "32.0",
+        "commission_amount": "2.5",
+        "partner_share": "22.5",
+        "lalamove_cost": "5.5",
+        "delivery_margin": "0.00",
+        "mdr_amount": "0.38",
+        "platform_net": "3.62",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823102",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8802",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1003",
+        "ordered_at": "2026-10-01T11:10:00Z",
+        "partner_id": "chef-03",
+        "partner_name": "Kak Siti Western Grill & Pasta",
+        "customer_name": "Bryan Tan",
+        "food_subtotal": "74",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "8",
+        "total_amount": "83.5",
+        "commission_amount": "7.4",
+        "partner_share": "66.6",
+        "lalamove_cost": "9",
+        "delivery_margin": "-1.00",
+        "mdr_amount": "1",
+        "platform_net": "6.90",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823103",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8803",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1004",
+        "ordered_at": "2026-10-01T11:40:00Z",
+        "partner_id": "chef-04",
+        "partner_name": "Uncle Wong Hainan Delights",
+        "customer_name": "Lee Wei Lun",
+        "food_subtotal": "20",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "5",
+        "total_amount": "26.5",
+        "commission_amount": "2",
+        "partner_share": "18",
+        "lalamove_cost": "5",
+        "delivery_margin": "0.00",
+        "mdr_amount": "0.32",
+        "platform_net": "3.18",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823104",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8804",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1005",
+        "ordered_at": "2026-10-01T12:05:00Z",
+        "partner_id": "chef-05",
+        "partner_name": "Danial Artisanal Pastries & Sourdough",
+        "customer_name": "Sangeetha Devi",
+        "food_subtotal": "45",
+        "platform_fee": "2",
+        "customer_delivery_fee": "8",
+        "total_amount": "55",
+        "commission_amount": "4.5",
+        "partner_share": "40.5",
+        "lalamove_cost": "7",
+        "delivery_margin": "1.00",
+        "mdr_amount": "0.66",
+        "platform_net": "6.84",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823105",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8805",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1006",
+        "ordered_at": "2026-10-01T12:30:00Z",
+        "partner_id": "chef-01",
+        "partner_name": "Aini's Sambal & Lauk Kampung",
+        "customer_name": "Azman Hashim",
+        "food_subtotal": "52",
+        "platform_fee": "2",
+        "customer_delivery_fee": "8",
+        "total_amount": "62",
+        "commission_amount": "5.2",
+        "partner_share": "46.8",
+        "lalamove_cost": "8",
+        "delivery_margin": "0.00",
+        "mdr_amount": "0.74",
+        "platform_net": "6.46",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823106",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8806",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1007",
+        "ordered_at": "2026-10-01T12:50:00Z",
+        "partner_id": "chef-03",
+        "partner_name": "Kak Siti Western Grill & Pasta",
+        "customer_name": "Khairul Aming",
+        "food_subtotal": "72",
+        "platform_fee": "2",
+        "customer_delivery_fee": "14.5",
+        "total_amount": "88.5",
+        "commission_amount": "7.2",
+        "partner_share": "64.8",
+        "lalamove_cost": "11.5",
+        "delivery_margin": "3.00",
+        "mdr_amount": "1.06",
+        "platform_net": "11.14",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823107",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8807",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1008",
+        "ordered_at": "2026-10-01T13:15:00Z",
+        "partner_id": "chef-02",
+        "partner_name": "Rizal Nasi Lemak Kukus Royale",
+        "customer_name": "Zainab binti Sulaiman",
+        "food_subtotal": "33",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "6.5",
+        "total_amount": "41.0",
+        "commission_amount": "3.3",
+        "partner_share": "29.7",
+        "lalamove_cost": "6",
+        "delivery_margin": "0.50",
+        "mdr_amount": "0.49",
+        "platform_net": "4.81",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823108",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8808",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1009",
+        "ordered_at": "2026-10-01T13:30:00Z",
+        "partner_id": "chef-04",
+        "partner_name": "Uncle Wong Hainan Delights",
+        "customer_name": "Chloe Wong",
+        "food_subtotal": "29",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "4.5",
+        "total_amount": "35.0",
+        "commission_amount": "2.9",
+        "partner_share": "26.1",
+        "lalamove_cost": "6",
+        "delivery_margin": "-1.50",
+        "mdr_amount": "0.42",
+        "platform_net": "2.48",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823109",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8809",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1010",
+        "ordered_at": "2026-10-01T13:45:00Z",
+        "partner_id": "chef-05",
+        "partner_name": "Danial Artisanal Pastries & Sourdough",
+        "customer_name": "Ahmad Albab Enterprise",
+        "food_subtotal": "95",
+        "platform_fee": "3",
+        "customer_delivery_fee": "12",
+        "total_amount": "110",
+        "commission_amount": "9.5",
+        "partner_share": "85.5",
+        "lalamove_cost": "14",
+        "delivery_margin": "-2.00",
+        "mdr_amount": "1.32",
+        "platform_net": "9.18",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823110",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8810",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1011",
+        "ordered_at": "2026-10-01T14:05:00Z",
+        "partner_id": "chef-02",
+        "partner_name": "Rizal Nasi Lemak Kukus Royale",
+        "customer_name": "Dato Sri Rahim",
+        "food_subtotal": "22",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "5.5",
+        "total_amount": "29.0",
+        "commission_amount": "2.2",
+        "partner_share": "19.8",
+        "lalamove_cost": "5",
+        "delivery_margin": "0.50",
+        "mdr_amount": "0.35",
+        "platform_net": "3.85",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823111",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8811",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1012",
+        "ordered_at": "2026-10-01T14:20:00Z",
+        "partner_id": "chef-01",
+        "partner_name": "Aini's Sambal & Lauk Kampung",
+        "customer_name": "Melissa Tan",
+        "food_subtotal": "48",
+        "platform_fee": "2",
+        "customer_delivery_fee": "8",
+        "total_amount": "58",
+        "commission_amount": "4.8",
+        "partner_share": "43.2",
+        "lalamove_cost": "7.5",
+        "delivery_margin": "0.50",
+        "mdr_amount": "0.7",
+        "platform_net": "6.60",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823112",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8812",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1013",
+        "ordered_at": "2026-10-01T15:10:00Z",
+        "partner_id": "chef-03",
+        "partner_name": "Kak Siti Western Grill & Pasta",
+        "customer_name": "Jason Lee",
+        "food_subtotal": "42",
+        "platform_fee": "2",
+        "customer_delivery_fee": "7.5",
+        "total_amount": "51.5",
+        "commission_amount": "4.2",
+        "partner_share": "37.8",
+        "lalamove_cost": "7",
+        "delivery_margin": "0.50",
+        "mdr_amount": "0.62",
+        "platform_net": "6.08",
+        "tng_status": "PENDING_SETTLEMENT",
+        "tng_transaction_id": "TNG9823113",
+        "delivery_status": "DISPATCHED",
+        "delivery_ref": "LLM-DISP-8813",
+        "payout_status": "UNPAID"
+      }
+    ],
+    "finance_staff": [
+      {
+        "order_ref": "MAK-2026-1001",
+        "ordered_at": "2026-10-01T10:15:00Z",
+        "partner_id": "chef-01",
+        "partner_name": "Aini's Sambal & Lauk Kampung",
+        "customer_name": "Farid Kamil",
+        "food_subtotal": "40",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "7",
+        "total_amount": "48.5",
+        "partner_share": "36",
+        "lalamove_cost": "6.5",
+        "mdr_amount": "0.58",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823101",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8801",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1002",
+        "ordered_at": "2026-10-01T10:45:00Z",
+        "partner_id": "chef-02",
+        "partner_name": "Rizal Nasi Lemak Kukus Royale",
+        "customer_name": "Nurul Huda",
+        "food_subtotal": "25",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "5.5",
+        "total_amount": "32.0",
+        "partner_share": "22.5",
+        "lalamove_cost": "5.5",
+        "mdr_amount": "0.38",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823102",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8802",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1003",
+        "ordered_at": "2026-10-01T11:10:00Z",
+        "partner_id": "chef-03",
+        "partner_name": "Kak Siti Western Grill & Pasta",
+        "customer_name": "Bryan Tan",
+        "food_subtotal": "74",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "8",
+        "total_amount": "83.5",
+        "partner_share": "66.6",
+        "lalamove_cost": "9",
+        "mdr_amount": "1",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823103",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8803",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1004",
+        "ordered_at": "2026-10-01T11:40:00Z",
+        "partner_id": "chef-04",
+        "partner_name": "Uncle Wong Hainan Delights",
+        "customer_name": "Lee Wei Lun",
+        "food_subtotal": "20",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "5",
+        "total_amount": "26.5",
+        "partner_share": "18",
+        "lalamove_cost": "5",
+        "mdr_amount": "0.32",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823104",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8804",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1005",
+        "ordered_at": "2026-10-01T12:05:00Z",
+        "partner_id": "chef-05",
+        "partner_name": "Danial Artisanal Pastries & Sourdough",
+        "customer_name": "Sangeetha Devi",
+        "food_subtotal": "45",
+        "platform_fee": "2",
+        "customer_delivery_fee": "8",
+        "total_amount": "55",
+        "partner_share": "40.5",
+        "lalamove_cost": "7",
+        "mdr_amount": "0.66",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823105",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8805",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1006",
+        "ordered_at": "2026-10-01T12:30:00Z",
+        "partner_id": "chef-01",
+        "partner_name": "Aini's Sambal & Lauk Kampung",
+        "customer_name": "Azman Hashim",
+        "food_subtotal": "52",
+        "platform_fee": "2",
+        "customer_delivery_fee": "8",
+        "total_amount": "62",
+        "partner_share": "46.8",
+        "lalamove_cost": "8",
+        "mdr_amount": "0.74",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823106",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8806",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1007",
+        "ordered_at": "2026-10-01T12:50:00Z",
+        "partner_id": "chef-03",
+        "partner_name": "Kak Siti Western Grill & Pasta",
+        "customer_name": "Khairul Aming",
+        "food_subtotal": "72",
+        "platform_fee": "2",
+        "customer_delivery_fee": "14.5",
+        "total_amount": "88.5",
+        "partner_share": "64.8",
+        "lalamove_cost": "11.5",
+        "mdr_amount": "1.06",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823107",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8807",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1008",
+        "ordered_at": "2026-10-01T13:15:00Z",
+        "partner_id": "chef-02",
+        "partner_name": "Rizal Nasi Lemak Kukus Royale",
+        "customer_name": "Zainab binti Sulaiman",
+        "food_subtotal": "33",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "6.5",
+        "total_amount": "41.0",
+        "partner_share": "29.7",
+        "lalamove_cost": "6",
+        "mdr_amount": "0.49",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823108",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8808",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1009",
+        "ordered_at": "2026-10-01T13:30:00Z",
+        "partner_id": "chef-04",
+        "partner_name": "Uncle Wong Hainan Delights",
+        "customer_name": "Chloe Wong",
+        "food_subtotal": "29",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "4.5",
+        "total_amount": "35.0",
+        "partner_share": "26.1",
+        "lalamove_cost": "6",
+        "mdr_amount": "0.42",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823109",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8809",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1010",
+        "ordered_at": "2026-10-01T13:45:00Z",
+        "partner_id": "chef-05",
+        "partner_name": "Danial Artisanal Pastries & Sourdough",
+        "customer_name": "Ahmad Albab Enterprise",
+        "food_subtotal": "95",
+        "platform_fee": "3",
+        "customer_delivery_fee": "12",
+        "total_amount": "110",
+        "partner_share": "85.5",
+        "lalamove_cost": "14",
+        "mdr_amount": "1.32",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823110",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8810",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1011",
+        "ordered_at": "2026-10-01T14:05:00Z",
+        "partner_id": "chef-02",
+        "partner_name": "Rizal Nasi Lemak Kukus Royale",
+        "customer_name": "Dato Sri Rahim",
+        "food_subtotal": "22",
+        "platform_fee": "1.5",
+        "customer_delivery_fee": "5.5",
+        "total_amount": "29.0",
+        "partner_share": "19.8",
+        "lalamove_cost": "5",
+        "mdr_amount": "0.35",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823111",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8811",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1012",
+        "ordered_at": "2026-10-01T14:20:00Z",
+        "partner_id": "chef-01",
+        "partner_name": "Aini's Sambal & Lauk Kampung",
+        "customer_name": "Melissa Tan",
+        "food_subtotal": "48",
+        "platform_fee": "2",
+        "customer_delivery_fee": "8",
+        "total_amount": "58",
+        "partner_share": "43.2",
+        "lalamove_cost": "7.5",
+        "mdr_amount": "0.7",
+        "tng_status": "MATCHED",
+        "tng_transaction_id": "TNG9823112",
+        "delivery_status": "DELIVERED",
+        "delivery_ref": "LLM-DISP-8812",
+        "payout_status": "UNPAID"
+      },
+      {
+        "order_ref": "MAK-2026-1013",
+        "ordered_at": "2026-10-01T15:10:00Z",
+        "partner_id": "chef-03",
+        "partner_name": "Kak Siti Western Grill & Pasta",
+        "customer_name": "Jason Lee",
+        "food_subtotal": "42",
+        "platform_fee": "2",
+        "customer_delivery_fee": "7.5",
+        "total_amount": "51.5",
+        "partner_share": "37.8",
+        "lalamove_cost": "7",
+        "mdr_amount": "0.62",
+        "tng_status": "PENDING_SETTLEMENT",
+        "tng_transaction_id": "TNG9823113",
+        "delivery_status": "DISPATCHED",
+        "delivery_ref": "LLM-DISP-8813",
+        "payout_status": "UNPAID"
+      }
+    ]
+  },
+  "partners": [
+    {
+      "id": "chef-01",
+      "display_name": "Aini's Sambal & Lauk Kampung",
+      "partner_type": "merchant"
+    },
+    {
+      "id": "chef-02",
+      "display_name": "Rizal Nasi Lemak Kukus Royale",
+      "partner_type": "merchant"
+    },
+    {
+      "id": "chef-03",
+      "display_name": "Kak Siti Western Grill & Pasta",
+      "partner_type": "merchant"
+    },
+    {
+      "id": "chef-04",
+      "display_name": "Uncle Wong Hainan Delights",
+      "partner_type": "merchant"
+    },
+    {
+      "id": "chef-05",
+      "display_name": "Danial Artisanal Pastries & Sourdough",
+      "partner_type": "merchant"
+    }
+  ],
+  "reconciliation": {
+    "tng": {
+      "provider": "tng",
+      "label": "Touch 'n Go",
+      "sample_csv": "SettlementDate,TransactionId,OrderReference,GrossAmount,MdrRate,MdrAmount,NetSettlementAmount,Currency\n2026-10-01,TNG9823101,MAK-2026-1001,48.50,1.2%,0.58,47.92,MYR\n2026-10-01,TNG9823102,MAK-2026-1002,32.00,1.2%,0.38,31.62,MYR\n2026-10-01,TNG9823103,MAK-2026-1003,74.00,1.2%,0.89,73.11,MYR\n2026-10-01,TNG9823104,MAK-2026-1004,26.50,1.2%,0.32,26.18,MYR\n2026-10-01,TNG9823105,MAK-2026-1005,55.00,1.2%,0.66,54.34,MYR\n2026-10-01,TNG9823106,MAK-2026-1006,62.00,1.2%,0.74,61.26,MYR\n2026-10-01,TNG9823107,MAK-2026-1007,88.50,1.2%,1.06,87.44,MYR\n2026-10-01,TNG9823108,MAK-2026-1008,41.00,1.2%,0.49,40.51,MYR\n2026-10-01,TNG9823109,MAK-2026-1009,35.00,1.2%,0.42,34.58,MYR\n2026-10-01,TNG9823110,MAK-2026-1010,110.00,1.2%,1.32,108.68,MYR\n2026-10-01,TNG9823111,MAK-2026-1011,29.00,1.2%,0.35,28.65,MYR\n2026-10-01,TNG9823112,MAK-2026-1012,58.00,1.2%,0.70,57.30,MYR\n2026-10-01,TNG9823113,MAK-2026-1013,51.50,1.2%,0.62,50.88,MYR\n",
+      "summary": {
+        "rows": 13,
+        "by_status": {
+          "MATCHED": 12,
+          "AMOUNT_MISMATCH": 1
+        },
+        "total_amount": "711.00",
+        "total_fee": "8.53",
+        "total_surcharge": "0.00",
+        "total_margin": "0.00",
+        "needs_attention": 1
+      },
+      "results": [
+        {
+          "id": "tng-0",
+          "provider": "tng",
+          "external_id": "TNG9823101",
+          "order_ref": "MAK-2026-1001",
+          "occurred_on": "2026-10-01",
+          "amount": "48.50",
+          "fee": "0.58",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "48.5",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-1",
+          "provider": "tng",
+          "external_id": "TNG9823102",
+          "order_ref": "MAK-2026-1002",
+          "occurred_on": "2026-10-01",
+          "amount": "32.00",
+          "fee": "0.38",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "32.0",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-2",
+          "provider": "tng",
+          "external_id": "TNG9823103",
+          "order_ref": "MAK-2026-1003",
+          "occurred_on": "2026-10-01",
+          "amount": "74.00",
+          "fee": "0.89",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "83.5",
+          "variance": "-9.50",
+          "delivery_margin": null,
+          "status": "AMOUNT_MISMATCH",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-3",
+          "provider": "tng",
+          "external_id": "TNG9823104",
+          "order_ref": "MAK-2026-1004",
+          "occurred_on": "2026-10-01",
+          "amount": "26.50",
+          "fee": "0.32",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "26.5",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-4",
+          "provider": "tng",
+          "external_id": "TNG9823105",
+          "order_ref": "MAK-2026-1005",
+          "occurred_on": "2026-10-01",
+          "amount": "55.00",
+          "fee": "0.66",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "55",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-5",
+          "provider": "tng",
+          "external_id": "TNG9823106",
+          "order_ref": "MAK-2026-1006",
+          "occurred_on": "2026-10-01",
+          "amount": "62.00",
+          "fee": "0.74",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "62",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-6",
+          "provider": "tng",
+          "external_id": "TNG9823107",
+          "order_ref": "MAK-2026-1007",
+          "occurred_on": "2026-10-01",
+          "amount": "88.50",
+          "fee": "1.06",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "88.5",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-7",
+          "provider": "tng",
+          "external_id": "TNG9823108",
+          "order_ref": "MAK-2026-1008",
+          "occurred_on": "2026-10-01",
+          "amount": "41.00",
+          "fee": "0.49",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "41.0",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-8",
+          "provider": "tng",
+          "external_id": "TNG9823109",
+          "order_ref": "MAK-2026-1009",
+          "occurred_on": "2026-10-01",
+          "amount": "35.00",
+          "fee": "0.42",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "35.0",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-9",
+          "provider": "tng",
+          "external_id": "TNG9823110",
+          "order_ref": "MAK-2026-1010",
+          "occurred_on": "2026-10-01",
+          "amount": "110.00",
+          "fee": "1.32",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "110",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-10",
+          "provider": "tng",
+          "external_id": "TNG9823111",
+          "order_ref": "MAK-2026-1011",
+          "occurred_on": "2026-10-01",
+          "amount": "29.00",
+          "fee": "0.35",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "29.0",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-11",
+          "provider": "tng",
+          "external_id": "TNG9823112",
+          "order_ref": "MAK-2026-1012",
+          "occurred_on": "2026-10-01",
+          "amount": "58.00",
+          "fee": "0.70",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "58",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        },
+        {
+          "id": "tng-12",
+          "provider": "tng",
+          "external_id": "TNG9823113",
+          "order_ref": "MAK-2026-1013",
+          "occurred_on": "2026-10-01",
+          "amount": "51.50",
+          "fee": "0.62",
+          "base_amount": "0.00",
+          "surcharge": "0.00",
+          "expected_amount": "51.5",
+          "variance": "0.00",
+          "delivery_margin": null,
+          "status": "MATCHED",
+          "details": {},
+          "archived": false
+        }
+      ]
+    },
+    "lalamove": {
+      "provider": "lalamove",
+      "label": "Lalamove",
+      "sample_csv": "CompletionDate,LalamoveOrderId,ClientOrderId,VehicleType,DriverName,PlateNumber,BaseFare,Surcharges,TotalCharged,Status\n2026-10-01 10:42,LLM-DISP-8801,MAK-2026-1001,MOTORCYCLE,Driver A,-,5.50,1.00,6.50,COMPLETED\n2026-10-01 11:15,LLM-DISP-8802,MAK-2026-1002,MOTORCYCLE,Driver B,-,5.50,0.00,5.50,COMPLETED\n2026-10-01 11:45,LLM-DISP-8803,MAK-2026-1003,MOTORCYCLE,Driver C,-,7.50,1.50,9.00,COMPLETED\n2026-10-01 12:05,LLM-DISP-8804,MAK-2026-1004,MOTORCYCLE,Driver D,-,5.00,0.00,5.00,COMPLETED\n2026-10-01 12:35,LLM-DISP-8805,MAK-2026-1005,MOTORCYCLE,Driver E,-,6.00,1.00,7.00,COMPLETED\n2026-10-01 13:00,LLM-DISP-8806,MAK-2026-1006,MOTORCYCLE,Driver F,-,6.50,1.50,8.00,COMPLETED\n2026-10-01 13:25,LLM-DISP-8807,MAK-2026-1007,CAR,Driver G,-,9.50,2.00,11.50,COMPLETED\n2026-10-01 13:45,LLM-DISP-8808,MAK-2026-1008,MOTORCYCLE,Driver H,-,5.00,1.00,6.00,COMPLETED\n2026-10-01 14:00,LLM-DISP-8809,MAK-2026-1009,MOTORCYCLE,Driver I,-,5.00,1.00,6.00,COMPLETED\n2026-10-01 14:20,LLM-DISP-8810,MAK-2026-1010,CAR,Driver J,-,10.00,4.00,14.00,COMPLETED\n2026-10-01 14:35,LLM-DISP-8811,MAK-2026-1011,MOTORCYCLE,Driver K,-,5.00,0.00,5.00,COMPLETED\n2026-10-01 14:50,LLM-DISP-8812,MAK-2026-1012,MOTORCYCLE,Driver L,-,6.00,1.50,7.50,COMPLETED\n2026-10-01 15:30,LLM-DISP-8813,MAK-2026-1013,MOTORCYCLE,Driver M,-,5.50,1.50,7.00,COMPLETED\n2026-10-01 15:55,LLM-DISP-9999,EXTERNAL-UNREGISTERED,MOTORCYCLE,Unknown,-,8.00,0.00,8.00,COMPLETED\n",
+      "summary": {
+        "rows": 14,
+        "by_status": {
+          "MATCHED_PROFITABLE": 9,
+          "MATCHED_SUBSIDIZED": 2,
+          "SURCHARGE_ALERT": 2,
+          "UNMATCHED_IN_DB": 1
+        },
+        "total_amount": "106.00",
+        "total_fee": "0.00",
+        "total_surcharge": "16.00",
+        "total_margin": "2.00",
+        "needs_attention": 5
+      },
+      "results": [
+        {
+          "id": "lalamove-0",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8801",
+          "order_ref": "MAK-2026-1001",
+          "occurred_on": "2026-10-01 10:42",
+          "amount": "6.50",
+          "fee": null,
+          "base_amount": "5.50",
+          "surcharge": "1.00",
+          "expected_amount": "7",
+          "variance": null,
+          "delivery_margin": "0.50",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-1",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8802",
+          "order_ref": "MAK-2026-1002",
+          "occurred_on": "2026-10-01 11:15",
+          "amount": "5.50",
+          "fee": null,
+          "base_amount": "5.50",
+          "surcharge": "0.00",
+          "expected_amount": "5.5",
+          "variance": null,
+          "delivery_margin": "0.00",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-2",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8803",
+          "order_ref": "MAK-2026-1003",
+          "occurred_on": "2026-10-01 11:45",
+          "amount": "9.00",
+          "fee": null,
+          "base_amount": "7.50",
+          "surcharge": "1.50",
+          "expected_amount": "8",
+          "variance": null,
+          "delivery_margin": "-1.00",
+          "status": "MATCHED_SUBSIDIZED",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-3",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8804",
+          "order_ref": "MAK-2026-1004",
+          "occurred_on": "2026-10-01 12:05",
+          "amount": "5.00",
+          "fee": null,
+          "base_amount": "5.00",
+          "surcharge": "0.00",
+          "expected_amount": "5",
+          "variance": null,
+          "delivery_margin": "0.00",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-4",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8805",
+          "order_ref": "MAK-2026-1005",
+          "occurred_on": "2026-10-01 12:35",
+          "amount": "7.00",
+          "fee": null,
+          "base_amount": "6.00",
+          "surcharge": "1.00",
+          "expected_amount": "8",
+          "variance": null,
+          "delivery_margin": "1.00",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-5",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8806",
+          "order_ref": "MAK-2026-1006",
+          "occurred_on": "2026-10-01 13:00",
+          "amount": "8.00",
+          "fee": null,
+          "base_amount": "6.50",
+          "surcharge": "1.50",
+          "expected_amount": "8",
+          "variance": null,
+          "delivery_margin": "0.00",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-6",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8807",
+          "order_ref": "MAK-2026-1007",
+          "occurred_on": "2026-10-01 13:25",
+          "amount": "11.50",
+          "fee": null,
+          "base_amount": "9.50",
+          "surcharge": "2.00",
+          "expected_amount": "14.5",
+          "variance": null,
+          "delivery_margin": "3.00",
+          "status": "SURCHARGE_ALERT",
+          "details": {
+            "vehicle": "CAR"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-7",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8808",
+          "order_ref": "MAK-2026-1008",
+          "occurred_on": "2026-10-01 13:45",
+          "amount": "6.00",
+          "fee": null,
+          "base_amount": "5.00",
+          "surcharge": "1.00",
+          "expected_amount": "6.5",
+          "variance": null,
+          "delivery_margin": "0.50",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-8",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8809",
+          "order_ref": "MAK-2026-1009",
+          "occurred_on": "2026-10-01 14:00",
+          "amount": "6.00",
+          "fee": null,
+          "base_amount": "5.00",
+          "surcharge": "1.00",
+          "expected_amount": "4.5",
+          "variance": null,
+          "delivery_margin": "-1.50",
+          "status": "MATCHED_SUBSIDIZED",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-9",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8810",
+          "order_ref": "MAK-2026-1010",
+          "occurred_on": "2026-10-01 14:20",
+          "amount": "14.00",
+          "fee": null,
+          "base_amount": "10.00",
+          "surcharge": "4.00",
+          "expected_amount": "12",
+          "variance": null,
+          "delivery_margin": "-2.00",
+          "status": "SURCHARGE_ALERT",
+          "details": {
+            "vehicle": "CAR"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-10",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8811",
+          "order_ref": "MAK-2026-1011",
+          "occurred_on": "2026-10-01 14:35",
+          "amount": "5.00",
+          "fee": null,
+          "base_amount": "5.00",
+          "surcharge": "0.00",
+          "expected_amount": "5.5",
+          "variance": null,
+          "delivery_margin": "0.50",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-11",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8812",
+          "order_ref": "MAK-2026-1012",
+          "occurred_on": "2026-10-01 14:50",
+          "amount": "7.50",
+          "fee": null,
+          "base_amount": "6.00",
+          "surcharge": "1.50",
+          "expected_amount": "8",
+          "variance": null,
+          "delivery_margin": "0.50",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-12",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-8813",
+          "order_ref": "MAK-2026-1013",
+          "occurred_on": "2026-10-01 15:30",
+          "amount": "7.00",
+          "fee": null,
+          "base_amount": "5.50",
+          "surcharge": "1.50",
+          "expected_amount": "7.5",
+          "variance": null,
+          "delivery_margin": "0.50",
+          "status": "MATCHED_PROFITABLE",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        },
+        {
+          "id": "lalamove-13",
+          "provider": "lalamove",
+          "external_id": "LLM-DISP-9999",
+          "order_ref": "EXTERNAL-UNREGISTERED",
+          "occurred_on": "2026-10-01 15:55",
+          "amount": "8.00",
+          "fee": null,
+          "base_amount": "8.00",
+          "surcharge": "0.00",
+          "expected_amount": null,
+          "variance": null,
+          "delivery_margin": "-8.00",
+          "status": "UNMATCHED_IN_DB",
+          "details": {
+            "vehicle": "MOTORCYCLE"
+          },
+          "archived": false
+        }
+      ]
+    }
+  },
+  "payables": [
+    {
+      "partner_id": "chef-03",
+      "partner_name": "Kak Siti Western Grill & Pasta",
+      "order_count": 3,
+      "amount": "169.20",
+      "can_pay": true,
+      "hold_reason": ""
+    },
+    {
+      "partner_id": "chef-01",
+      "partner_name": "Aini's Sambal & Lauk Kampung",
+      "order_count": 3,
+      "amount": "126.00",
+      "can_pay": true,
+      "hold_reason": ""
+    },
+    {
+      "partner_id": "chef-05",
+      "partner_name": "Danial Artisanal Pastries & Sourdough",
+      "order_count": 2,
+      "amount": "126.00",
+      "can_pay": false,
+      "hold_reason": "No verified bank details"
+    },
+    {
+      "partner_id": "chef-02",
+      "partner_name": "Rizal Nasi Lemak Kukus Royale",
+      "order_count": 3,
+      "amount": "72.00",
+      "can_pay": true,
+      "hold_reason": ""
+    },
+    {
+      "partner_id": "chef-04",
+      "partner_name": "Uncle Wong Hainan Delights",
+      "order_count": 2,
+      "amount": "44.10",
+      "can_pay": true,
+      "hold_reason": ""
+    }
+  ],
+  "expenses": {
+    "results": [
+      {
+        "id": "OPEX-001",
+        "expense_date": "2026-10-01",
+        "category": "MARKETING_ADS",
+        "title": "Meta & Instagram Ads (Klang Valley Foodie campaign)",
+        "amount": "45",
+        "is_recurring": true,
+        "payment_method": "Corporate Credit Card",
+        "status": "APPROVED"
+      },
+      {
+        "id": "OPEX-002",
+        "expense_date": "2026-10-01",
+        "category": "PACKAGING_SUBSIDY",
+        "title": "Eco Food Thermal Delivery Bags & Foil Liners",
+        "amount": "25",
+        "is_recurring": false,
+        "payment_method": "Corporate Bank",
+        "status": "APPROVED"
+      },
+      {
+        "id": "OPEX-003",
+        "expense_date": "2026-10-01",
+        "category": "SOFTWARE_HOSTING",
+        "title": "Cloud Server & Database (Cloudways / AWS)",
+        "amount": "12",
+        "is_recurring": true,
+        "payment_method": "Corporate Card",
+        "status": "APPROVED"
+      },
+      {
+        "id": "OPEX-004",
+        "expense_date": "2026-10-01",
+        "category": "SALARIES_WAGES",
+        "title": "Customer Service & Dispatch Operations Stipend",
+        "amount": "35",
+        "is_recurring": true,
+        "payment_method": "Direct Bank Transfer",
+        "status": "APPROVED"
+      }
+    ],
+    "summary": {
+      "total": "117.00",
+      "recurring_total": "92.00",
+      "by_category": [
+        {
+          "category": "MARKETING_ADS",
+          "total": "45.00"
+        },
+        {
+          "category": "SALARIES_WAGES",
+          "total": "35.00"
+        },
+        {
+          "category": "PACKAGING_SUBSIDY",
+          "total": "25.00"
+        },
+        {
+          "category": "SOFTWARE_HOSTING",
+          "total": "12.00"
+        }
+      ]
+    }
+  }
+}
