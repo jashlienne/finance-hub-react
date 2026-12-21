@@ -18,7 +18,7 @@ mak-finance-hub/
 ## 1. Check the rules (no database needed)
 ```bash
 cd server
-python3 run_pure_tests.py        # 48 tests: order maths, reconciliation, payouts, access rules
+python run_pure_tests.py       # 48 tests: order maths, reconciliation, payouts, access rules
 ```
 
 ## 2. See the UI without the server (design review)

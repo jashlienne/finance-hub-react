@@ -1,0 +1,4011 @@
+diff --git a/mak-finance-hub/README.md b/mak-finance-hub/README.md
+index 5f52137..95fb789 100644
+--- a/mak-finance-hub/README.md
++++ b/mak-finance-hub/README.md
+@@ -1,40 +1,40 @@
+ # Mak Finance Hub
+ 
+-Finance module of the Mak-Online internal hub. Django 5.2 + DRF 3.15 + PostgreSQL 17 backend, Next.js 15 frontend.
++Finance module of the Mak-Online internal hub. Django 5.2 + DRF 3.15 + PostgreSQL 17 server, React + Vite + TypeScript client.
+ 
+ ```
+ mak-finance-hub/
+-  backend/
++  server/
+     apps/platform/   core, accounts, audit   -> SHARED with CRM and ITSM (written once)
+     apps/finance/    hub, orders, reconciliation, payouts, expenses, reports,
+                      approvals, ledger, refunds, commission, partners, payments
+     config/          settings (base/dev/prod), urls, celery
+-    scripts/         export_roles.py, export_mock_data.py  (keep the UI in sync with the backend)
+-  frontend/          Next.js app (src/app routes, src/modules/finance, src/shared)
++    scripts/         export_roles.py, export_mock_data.py  (keep the UI in sync with the server)
++  client/          React app (src/pages, features, components, services)
+   db/                roles + lock-ledger SQL
+   docs/              ARCHITECTURE.md, REUSE_WITH_CRM.md
+ ```
+ 
+ ## 1. Check the rules (no database needed)
+ ```bash
+-cd backend
++cd server
+ python3 run_pure_tests.py        # 48 tests: order maths, reconciliation, payouts, access rules
+ ```
+ 
+-## 2. See the UI without the backend (design review)
++## 2. See the UI without the server (design review)
+ ```bash
+-cd frontend
+-cp .env.local.example .env.local      # NEXT_PUBLIC_USE_MOCK=1 is already set
++cd client
++cp .env.local.example .env.local      # VITE_USE_MOCK=1 is already set
+ npm install
+ npm run dev                            # http://localhost:3000  -> use "View as" in the top bar
+ ```
+ 
+-## 3. Run the real backend (WSL, Ubuntu 24.04, PostgreSQL 17)
++## 3. Run the real server (WSL, Ubuntu 24.04, PostgreSQL 17)
+ ```bash
+ sudo -u postgres createdb mak_finance
+ sudo -u postgres psql -f db/init/01_roles.sql        # change the passwords first
+ cp .env.example .env                                  # fill in secrets; never commit .env
+-cd backend
++cd server
+ python3 -m venv .venv && source .venv/bin/activate
+ pip install -r requirements/dev.txt
+ export $(grep -v '^#' ../.env | xargs)
+@@ -44,6 +44,6 @@ sudo -u postgres psql -d mak_finance -f ../db/post_migrate/lock_ledger_tables.sq
+ python manage.py createsuperuser                      # a Django superuser = boss
+ python manage.py runserver
+ ```
+-Then set `NEXT_PUBLIC_USE_MOCK=0` in `frontend/.env.local` and restart `npm run dev`.
++Then set `VITE_USE_MOCK=0` in `client/.env.local` and restart `npm run dev`.
+ 
+ Migrations are not pre-generated: run `makemigrations` once and commit them.
+diff --git a/mak-finance-hub/client/.env.local.example b/mak-finance-hub/client/.env.local.example
+new file mode 100644
+index 0000000..9afc448
+--- /dev/null
++++ b/mak-finance-hub/client/.env.local.example
+@@ -0,0 +1,3 @@
++BACKEND_URL=http://127.0.0.1:8000
++# 1 = demo data, no backend needed
++VITE_USE_MOCK=1
+diff --git a/mak-finance-hub/frontend/.gitignore b/mak-finance-hub/client/.gitignore
+similarity index 32%
+rename from mak-finance-hub/frontend/.gitignore
+rename to mak-finance-hub/client/.gitignore
+index 565ea56..b1640b5 100644
+--- a/mak-finance-hub/frontend/.gitignore
++++ b/mak-finance-hub/client/.gitignore
+@@ -1,3 +1,4 @@
+-node_modules/
+-.next/
++node_modules
++dist
++.env
+ .env.local
+diff --git a/mak-finance-hub/client/index.html b/mak-finance-hub/client/index.html
+new file mode 100644
+index 0000000..3a1f9f6
+--- /dev/null
++++ b/mak-finance-hub/client/index.html
+@@ -0,0 +1,13 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="UTF-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <title>Mak Finance Hub</title>
++    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&family=Plus+Jakarta+Sans:wght@200..800&display=swap" />
++  </head>
++  <body class="font-sans">
++    <div id="root"></div>
++    <script type="module" src="/src/main.tsx"></script>
++  </body>
++</html>
+diff --git a/mak-finance-hub/frontend/package-lock.json b/mak-finance-hub/client/package-lock.json
+similarity index 61%
+rename from mak-finance-hub/frontend/package-lock.json
+rename to mak-finance-hub/client/package-lock.json
+index cca245d..4aeff38 100644
+--- a/mak-finance-hub/frontend/package-lock.json
++++ b/mak-finance-hub/client/package-lock.json
+@@ -1,23 +1,25 @@
+ {
+-  "name": "mak-finance-hub-frontend",
++  "name": "mak-finance-hub-client",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "mak-finance-hub-frontend",
++      "name": "mak-finance-hub-client",
+       "dependencies": {
+-        "next": "^15.1.0",
+-        "react": "^19.0.0",
+-        "react-dom": "^19.0.0"
++        "react": "^19.3.1",
++        "react-dom": "^19.3.1",
++        "react-router-dom": "^7.18.8"
+       },
+       "devDependencies": {
+-        "@types/node": "^22.0.0",
+-        "@types/react": "^19.0.0",
+-        "@types/react-dom": "^19.0.0",
+-        "autoprefixer": "^10.4.20",
+-        "postcss": "^8.4.49",
+-        "tailwindcss": "^3.4.17",
+-        "typescript": "^5.6.0"
++        "@types/node": "^26.6.12",
++        "@types/react": "^19.3.4",
++        "@types/react-dom": "^19.3.0",
++        "@vitejs/plugin-react": "^6.3.1",
++        "autoprefixer": "^10.7.1",
++        "postcss": "^8.5.35",
++        "tailwindcss": "^3.4.19",
++        "typescript": "^7.1.2",
++        "vite": "^8.4.4"
+       }
+     },
+     "node_modules/@alloc/quick-lru": {
+@@ -33,825 +35,787 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
+-    "node_modules/@emnapi/runtime": {
+-      "version": "1.11.3",
+-      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz",
+-      "integrity": "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==",
++    "node_modules/@jridgewell/gen-mapping": {
++      "version": "0.3.13",
++      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
++      "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
++      "dev": true,
+       "license": "MIT",
+-      "optional": true,
+       "dependencies": {
+-        "tslib": "^2.4.0"
++        "@jridgewell/sourcemap-codec": "^1.5.0",
++        "@jridgewell/trace-mapping": "^0.3.24"
+       }
+     },
+-    "node_modules/@img/colour": {
+-      "version": "1.1.0",
+-      "resolved": "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz",
+-      "integrity": "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==",
++    "node_modules/@jridgewell/resolve-uri": {
++      "version": "3.1.3",
++      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz",
++      "integrity": "sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==",
++      "dev": true,
+       "license": "MIT",
+-      "optional": true,
+       "engines": {
+-        "node": ">=18"
++        "node": ">=6.0.0"
++      }
++    },
++    "node_modules/@jridgewell/sourcemap-codec": {
++      "version": "1.6.0",
++      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
++      "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@jridgewell/trace-mapping": {
++      "version": "0.3.31",
++      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
++      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/resolve-uri": "^3.1.0",
++        "@jridgewell/sourcemap-codec": "^1.4.14"
+       }
+     },
+-    "node_modules/@img/sharp-darwin-arm64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.35.6.tgz",
+-      "integrity": "sha512-KYADSb7k/uEBsH4qROTt7d3Kyw/6EhJ7U3cfAnS3lNLahelMWpLkCNkkYQEcC0fvo2B5v4zbRS+iNvcARKS57A==",
++    "node_modules/@nodelib/fs.scandir": {
++      "version": "2.1.5",
++      "resolved": "https://registry.npmjs.org/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz",
++      "integrity": "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@nodelib/fs.stat": "2.0.5",
++        "run-parallel": "^1.1.9"
++      },
++      "engines": {
++        "node": ">= 8"
++      }
++    },
++    "node_modules/@nodelib/fs.stat": {
++      "version": "2.0.5",
++      "resolved": "https://registry.npmjs.org/@nodelib/fs.stat/-/fs.stat-2.0.5.tgz",
++      "integrity": "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">= 8"
++      }
++    },
++    "node_modules/@nodelib/fs.walk": {
++      "version": "1.2.8",
++      "resolved": "https://registry.npmjs.org/@nodelib/fs.walk/-/fs.walk-1.2.8.tgz",
++      "integrity": "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@nodelib/fs.scandir": "2.1.5",
++        "fastq": "^1.6.0"
++      },
++      "engines": {
++        "node": ">= 8"
++      }
++    },
++    "node_modules/@oxc-project/types": {
++      "version": "0.163.0",
++      "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.163.0.tgz",
++      "integrity": "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://github.com/sponsors/oxc-project"
++      }
++    },
++    "node_modules/@rolldown/binding-android-arm-eabi": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.5.1.tgz",
++      "integrity": "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ==",
+       "cpu": [
+-        "arm64"
++        "arm"
+       ],
+-      "license": "Apache-2.0",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "darwin"
++        "android"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-darwin-arm64": "1.3.5"
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-darwin-x64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.35.6.tgz",
+-      "integrity": "sha512-JmPryNzWaIMVgJp0wtGH9Cnzg2y9iZBCh0ZpydpjX81GrrJ6TV5fdZ2iqY/41dzXZNi7zUfNCrOEO/gyxb9WzA==",
++    "node_modules/@rolldown/binding-android-arm64": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.5.1.tgz",
++      "integrity": "sha512-ZGDeOW5VTJjqNGBccaRLQ2xCU8FmeZ/7uKLGt8ud2CrhCtOf77ejZvVqifZPfKDtVd3DLC+zRYuRj3VDpFcGbw==",
+       "cpu": [
+-        "x64"
++        "arm64"
+       ],
+-      "license": "Apache-2.0",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "darwin"
++        "android"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-darwin-x64": "1.3.5"
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-freebsd-wasm32": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-freebsd-wasm32/-/sharp-freebsd-wasm32-0.35.6.tgz",
+-      "integrity": "sha512-LJKJXPzEEodPm/sxojGM3Hyw+ZRLEyiGWb7kbFSKp45Myu5z6Nz8AtXvPxRPYLqrovf57fVx2vMJjp8QpyK1kw==",
+-      "license": "Apache-2.0",
++    "node_modules/@rolldown/binding-darwin-arm64": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.5.1.tgz",
++      "integrity": "sha512-rLXMSLD/YiQp+rvjB8lQZXILCLvt1fXTUkHF72tkCo0YaKA4zHD/L3KltDIWybiiFCixlfFeZxcC/wNnTNRzuA==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "freebsd"
++        "darwin"
+       ],
+-      "dependencies": {
+-        "@img/sharp-wasm32": "0.35.6"
+-      },
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-darwin-arm64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.5.tgz",
+-      "integrity": "sha512-MJiGpG6czDeMzK6UdnrrCLYJEouGtLtsqiZZK8MOk0i+GPuKQ+lcpt7Hdi28h5Q0PLGpgTSm1AdWtAxSn6CD+A==",
++    "node_modules/@rolldown/binding-darwin-x64": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.5.1.tgz",
++      "integrity": "sha512-0jj1HVC0M+ofl/6/URm/LtD3YvOhyUsVjBtVvJyaNE4OAY8xLTz7M0+25YxHTPV/ryiAyEvGOSv1HTnUNd2DXQ==",
+       "cpu": [
+-        "arm64"
++        "x64"
+       ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "darwin"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-darwin-x64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.5.tgz",
+-      "integrity": "sha512-jFJxbGYWkY2heVwjNBMGq0C3p/iXO185mnTXXHmMsSU++/gUJRKRaeyEkNXAMq4/G5S+0wgI9cgJi6uPI+N1xw==",
++    "node_modules/@rolldown/binding-freebsd-x64": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.5.1.tgz",
++      "integrity": "sha512-pkyga8EVQe6g6JlPm8Qsx1UQSPKKV56b3FsZi7Gwm6ojrZYgsuxiqLsFlFmTT3yy3IqIJKgG+NHfUwocCtODxg==",
+       "cpu": [
+         "x64"
+       ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "darwin"
++        "freebsd"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linux-arm": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.5.tgz",
+-      "integrity": "sha512-rxz62CIW3nu8nVQtjNzLsxU3I590vF3KyD5WIlGAxkFRAF8SRgCxuwJDxMUDFoRXDohHFuBO9l3KNOBY4FfPzQ==",
++    "node_modules/@rolldown/binding-linux-arm-gnueabihf": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.5.1.tgz",
++      "integrity": "sha512-rZmS50ekyXBRBIiVCIV1PJT/JBnaON/5wTHJprgz1vXGo8c+MsFviaR0BV9oveelE+uc1pg3cW/nPBrTAk7lgQ==",
+       "cpu": [
+         "arm"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linux-arm64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.5.tgz",
+-      "integrity": "sha512-uobFASVW42cKPBb+Vzk/ISzq9POzJ2BurZFvZqamTctzBxcAHc8mOBg3m+kxywHoDaOFziZeTg6uCcMv3s3vkA==",
++    "node_modules/@rolldown/binding-linux-arm64-gnu": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.5.1.tgz",
++      "integrity": "sha512-vvm+sVfYdnlvOS4dnwQcbb073UofKXT/zKkexXfOpo1JvYfLjQZypfQoKNLCmuft1+T4uvcNvmJKVAPox2gXbQ==",
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linux-ppc64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.3.5.tgz",
+-      "integrity": "sha512-GGNQrxW1GlzSrAYU1s0e6Uf8w24xefGnqxdeC5nebMq/3vG5zhn1nejvUOEmCP97K2W8OnE3jkz+mJiYZonR9g==",
++    "node_modules/@rolldown/binding-linux-arm64-musl": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.5.1.tgz",
++      "integrity": "sha512-JSgb8j4QgWrgy7jAahyXi9rzDO7NBWVcUsuQXm+D7EDMii26mmUzPgHdEHkHuSioRPMr294zYw6lE7biBM70wQ==",
+       "cpu": [
+-        "ppc64"
+-      ],
+-      "libc": [
+-        "glibc"
++        "arm64"
+       ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linux-riscv64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.3.5.tgz",
+-      "integrity": "sha512-GPkVkpYZ0SUIntq4rVW5rdw9MDYCMHnRk4rk7jUb9kyBHaK4hZIyzaco5c4scbcOrihrx00ju2moYIVwaQb76g==",
++    "node_modules/@rolldown/binding-linux-ppc64-gnu": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.5.1.tgz",
++      "integrity": "sha512-czYIoOm19bvWk25s7SANOyC7qVQsOXY53jB9qS2T78cR01JtuK4L0XITSatoc+/35HnigrKFIA/aIhzhm/TvTA==",
+       "cpu": [
+-        "riscv64"
+-      ],
+-      "libc": [
+-        "glibc"
++        "ppc64"
+       ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linux-s390x": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.3.5.tgz",
+-      "integrity": "sha512-euEyiYAiYzQsQaMiD2ozdHIhv6z7zpQAQ/+DF4U+rK+WX5O/HOtoUG4gzE9RDG3SnH14fjmb0doIETOmSXIXnQ==",
++    "node_modules/@rolldown/binding-linux-s390x-gnu": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.5.1.tgz",
++      "integrity": "sha512-RIlcvgIY44YYm+BpfnMjA8q99+5mXB+ZCmD51hQgva4Hvly1sGxsMEvfYdW+dVlxlvw2xkW7u2LrxSK1MP/ofA==",
+       "cpu": [
+         "s390x"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linux-x64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.5.tgz",
+-      "integrity": "sha512-3VGDsRGFGVidz6AIeLWYxNlo6yZizVkEr0O3dgex6rsNHtCm6jgIj6bseSfOamn8Nq/Hcw6JZ9TxTT5ASjy+Sg==",
++    "node_modules/@rolldown/binding-linux-x64-gnu": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.5.1.tgz",
++      "integrity": "sha512-yzBS3zezW2JNz2r7yaMNafe5A6bJ+Tno/ZaKPsNDF6Kocor7Km+Hom+OBOw00FwtwfFT7d0uIlT+7S8yT+D45Q==",
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linuxmusl-arm64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.3.5.tgz",
+-      "integrity": "sha512-9HL8D3phclHet2O7tYDc2iCvXWwK53K2Aq8vAhyRP0sGlaaPkNrjPSIHB0Zv70OV/k2XEOfM/R/TOQZf5YqTuA==",
++    "node_modules/@rolldown/binding-linux-x64-musl": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.5.1.tgz",
++      "integrity": "sha512-kdjVQjMca17YQINBABfgA8VTjD+T99DEtIqvRfb7RSOuzNu1L0X7SqPJ05uAVkMX9U3TddfWB4dGiBhNwZo1jg==",
+       "cpu": [
+-        "arm64"
+-      ],
+-      "libc": [
+-        "musl"
++        "x64"
+       ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+         "linux"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-libvips-linuxmusl-x64": {
+-      "version": "1.3.5",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.5.tgz",
+-      "integrity": "sha512-jqKulDPZucLJvnGhItA8h48eIiV8NbN5pPhYfv2KOYAA7JhuKSLIyrkhXcSoOpeTGpp6M9ALEPWR3WSD1lWTFg==",
++    "node_modules/@rolldown/binding-openharmony-arm64": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.5.1.tgz",
++      "integrity": "sha512-MuRe65OibGqW1SaXKIZHnnVqMYlbXeSWZyHs5eKjCDVtY/iQGNsK8Tuz2DphcZI9XXBKccpEPQXw2tFwoPmgHQ==",
+       "cpu": [
+-        "x64"
+-      ],
+-      "libc": [
+-        "musl"
++        "arm64"
+       ],
+-      "license": "LGPL-3.0-or-later",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "linux"
++        "openharmony"
+       ],
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-linux-arm": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.35.6.tgz",
+-      "integrity": "sha512-Bt+upJ9wz8U77LRFAX+Js8m4YV77rSJzQaproiujWp+iuGixrb5K7fiB45r4z6Ggr2bNKtwOTAAYz/QwfLtGjw==",
++    "node_modules/@rolldown/binding-wasm32-wasi": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.5.1.tgz",
++      "integrity": "sha512-Uo9BtMJVVStHrMSkvo2Q2vzPt5lfpUyQe1QYP9qBQhJP2uYmJNrCY+uZjoc79qSJS3b7zDZKgXAWjS0nbqrQqg==",
+       "cpu": [
+-        "arm"
++        "wasm32"
+       ],
+-      "libc": [
+-        "glibc"
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "@oxc-project/types": "0.163.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
++      }
++    },
++    "node_modules/@rolldown/binding-win32-arm64-msvc": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.5.1.tgz",
++      "integrity": "sha512-69FF2FOqQQRH/HOyqBmhYrjc9bm4nJC78xT4dd+CBtulJR7Srzo1wDAzonfR3aPR9F1BMINQPI4ktAZ9genu7A==",
++      "cpu": [
++        "arm64"
+       ],
+-      "license": "Apache-2.0",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "linux"
++        "win32"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linux-arm": "1.3.5"
++        "node": "^20.19.0 || >=22.12.0"
+       }
+     },
+-    "node_modules/@img/sharp-linux-arm64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.35.6.tgz",
+-      "integrity": "sha512-XcdFuf3VFqBnbe6GzK2HJVrm4qxZFjvVt7MUO3+kIY2vVVt92/6RgnFlyYPr2jIMMYh2L0u3y6Cu51W+vlDeXg==",
++    "node_modules/@rolldown/binding-win32-x64-msvc": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.5.1.tgz",
++      "integrity": "sha512-I2xXFSIQL7tWyHfSSlDvzPH/wi9dF4vUNtMjKwQHQxCenDcRKeOjPNquunqPk6hbHDMkMp5nsz3laQ6WXU0Kig==",
+       "cpu": [
+-        "arm64"
+-      ],
+-      "libc": [
+-        "glibc"
++        "x64"
+       ],
+-      "license": "Apache-2.0",
++      "dev": true,
++      "license": "MIT",
+       "optional": true,
+       "os": [
+-        "linux"
++        "win32"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linux-arm64": "1.3.5"
++        "node": "^20.19.0 || >=22.12.0"
++      }
++    },
++    "node_modules/@rolldown/pluginutils": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.2.tgz",
++      "integrity": "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/node": {
++      "version": "26.6.12",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
++      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "undici-types": "~8.9.0"
++      }
++    },
++    "node_modules/@types/react": {
++      "version": "19.3.4",
++      "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.4.tgz",
++      "integrity": "sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==",
++      "devOptional": true,
++      "license": "MIT",
++      "dependencies": {
++        "csstype": "^3.2.2"
+       }
+     },
+-    "node_modules/@img/sharp-linux-ppc64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.35.6.tgz",
+-      "integrity": "sha512-kjOL3DyNNtMZp/yMMNjak5F0LrAB0tdkI23mq5vLBqKBbT/z4+Xm3BIt588j/1OIuj2/zT37B6HuuL65KLDUJQ==",
++    "node_modules/@types/react-dom": {
++      "version": "19.3.0",
++      "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
++      "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
++      "dev": true,
++      "license": "MIT",
++      "peerDependencies": {
++        "@types/react": "^19.3.0"
++      }
++    },
++    "node_modules/@typescript/typescript-aix-ppc64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.1.2.tgz",
++      "integrity": "sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==",
+       "cpu": [
+         "ppc64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "aix"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linux-ppc64": "1.3.5"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-linux-riscv64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.35.6.tgz",
+-      "integrity": "sha512-Py3xmzx9Kdfon125Y8mhUxty+8HT002EZvXpO/5ChlBUssL7/wTsdioqe90ssgcKUacBIY6XPWDCNy3ga3vO7g==",
++    "node_modules/@typescript/typescript-android-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-android-arm64/-/typescript-android-arm64-7.1.2.tgz",
++      "integrity": "sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==",
+       "cpu": [
+-        "riscv64"
+-      ],
+-      "libc": [
+-        "glibc"
++        "arm64"
+       ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "android"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linux-riscv64": "1.3.5"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-linux-s390x": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.35.6.tgz",
+-      "integrity": "sha512-zaUowlVkx7BNhLh4FwTiR3rPK24BzgdS31V2FBdYZPVPqCjevlWj+UyoEvAjUEsaVAIBBWvJ3ykExLgMAIz/rQ==",
++    "node_modules/@typescript/typescript-darwin-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.1.2.tgz",
++      "integrity": "sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==",
+       "cpu": [
+-        "s390x"
+-      ],
+-      "libc": [
+-        "glibc"
++        "arm64"
+       ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "darwin"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linux-s390x": "1.3.5"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-linux-x64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.35.6.tgz",
+-      "integrity": "sha512-z3/TzV7HWy04uyYKJwZPoUIbiKeFhDZCfDbnSs8QidcXNT+EIWm5TqveYCRqcpN3prdZsG4rp58ImdPZXmeKQQ==",
++    "node_modules/@typescript/typescript-darwin-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-x64/-/typescript-darwin-x64-7.1.2.tgz",
++      "integrity": "sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==",
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "darwin"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linux-x64": "1.3.5"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-linuxmusl-arm64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.35.6.tgz",
+-      "integrity": "sha512-1Zm1Fls7MArY5PYUDb9NXjm12oKCmhMoT0gd2u+gIzzXURtEe00Z7iBOYmgHmeSOk2vnQt1mQ73wvnRoWLT5Ag==",
++    "node_modules/@typescript/typescript-freebsd-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-arm64/-/typescript-freebsd-arm64-7.1.2.tgz",
++      "integrity": "sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==",
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "freebsd"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linuxmusl-arm64": "1.3.5"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-linuxmusl-x64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.35.6.tgz",
+-      "integrity": "sha512-PW4giS1EckJ9xRssMaqByoapbipIlHqeisneFxzyMfe6DzWm7l0n7P/6pYXisNKVG0YCLpGi2O7SHlap0qn7Fg==",
++    "node_modules/@typescript/typescript-freebsd-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-x64/-/typescript-freebsd-x64-7.1.2.tgz",
++      "integrity": "sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==",
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "freebsd"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-libvips-linuxmusl-x64": "1.3.5"
+-      }
+-    },
+-    "node_modules/@img/sharp-wasm32": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.6.tgz",
+-      "integrity": "sha512-rHnklXQRJbyqcbSXK6mKSep9M9XM70xtiYQfwmlgzlWDgXutzvDXRL8Si2lYleuypW1VENqZoupsiKJEaS0kjg==",
+-      "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+-      "optional": true,
+-      "dependencies": {
+-        "@emnapi/runtime": "^1.11.3"
+-      },
+-      "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-webcontainers-wasm32": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-webcontainers-wasm32/-/sharp-webcontainers-wasm32-0.35.6.tgz",
+-      "integrity": "sha512-N7Bw58M1wpNGLdW7i0PQ79Mrp9btFePJEee68kD1ucxBcMbEwbQHGrzClqDZ1S7eNDK5LuSqs661VwW9LilAlA==",
++    "node_modules/@typescript/typescript-linux-arm": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm/-/typescript-linux-arm-7.1.2.tgz",
++      "integrity": "sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==",
+       "cpu": [
+-        "wasm32"
++        "arm"
+       ],
++      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+-      "dependencies": {
+-        "@img/sharp-wasm32": "0.35.6"
+-      },
++      "os": [
++        "linux"
++      ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-win32-arm64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.35.6.tgz",
+-      "integrity": "sha512-KpzGhqW+gri4DQI2qWNSWFluXyX6Ads+9I+zAvfTzBJGPV77M8fx7pNSrt/U9LiYpgQwLFxINl0QpKckYD5h3A==",
++    "node_modules/@typescript/typescript-linux-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.1.2.tgz",
++      "integrity": "sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==",
+       "cpu": [
+         "arm64"
+       ],
+-      "license": "Apache-2.0 AND LGPL-3.0-or-later",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "win32"
++        "linux"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-win32-ia32": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.35.6.tgz",
+-      "integrity": "sha512-c/6yly6sQDY0C4f95WJ798K6pkzVETMrxCoWeaZAS7G/GKdQAgJXZZ410KhTle0xsmVYn1APJgiuSERRIgX4FQ==",
++    "node_modules/@typescript/typescript-linux-loong64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-loong64/-/typescript-linux-loong64-7.1.2.tgz",
++      "integrity": "sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==",
+       "cpu": [
+-        "ia32"
++        "loong64"
+       ],
+-      "license": "Apache-2.0 AND LGPL-3.0-or-later",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "win32"
++        "linux"
+       ],
+       "engines": {
+-        "node": "^20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@img/sharp-win32-x64": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.6.tgz",
+-      "integrity": "sha512-EUgDbmorr4LYwGXHxhioVad3HkCu3kFVuuDzIQqEKrk6XwOCxXEIgqQchMdZpzfb1rnWLa/jDlC2ZLU5hz6zNQ==",
++    "node_modules/@typescript/typescript-linux-mips64el": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-mips64el/-/typescript-linux-mips64el-7.1.2.tgz",
++      "integrity": "sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==",
+       "cpu": [
+-        "x64"
++        "mips64el"
+       ],
+-      "license": "Apache-2.0 AND LGPL-3.0-or-later",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "win32"
++        "linux"
+       ],
+       "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@jridgewell/gen-mapping": {
+-      "version": "0.3.13",
+-      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+-      "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "@jridgewell/sourcemap-codec": "^1.5.0",
+-        "@jridgewell/trace-mapping": "^0.3.24"
+-      }
+-    },
+-    "node_modules/@jridgewell/resolve-uri": {
+-      "version": "3.1.3",
+-      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz",
+-      "integrity": "sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==",
++    "node_modules/@typescript/typescript-linux-ppc64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-ppc64/-/typescript-linux-ppc64-7.1.2.tgz",
++      "integrity": "sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==",
++      "cpu": [
++        "ppc64"
++      ],
+       "dev": true,
+-      "license": "MIT",
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
+       "engines": {
+-        "node": ">=6.0.0"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@jridgewell/sourcemap-codec": {
+-      "version": "1.6.0",
+-      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+-      "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+-    "node_modules/@jridgewell/trace-mapping": {
+-      "version": "0.3.31",
+-      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+-      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++    "node_modules/@typescript/typescript-linux-riscv64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-riscv64/-/typescript-linux-riscv64-7.1.2.tgz",
++      "integrity": "sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==",
++      "cpu": [
++        "riscv64"
++      ],
+       "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "@jridgewell/resolve-uri": "^3.1.0",
+-        "@jridgewell/sourcemap-codec": "^1.4.14"
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/env": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/env/-/env-15.5.31.tgz",
+-      "integrity": "sha512-hsEUOqY3FtKt1HmWTk5EI2yZxpRRhd+wEAC6GFIX1wvXEN5hoR/EHG4htj/9dM00GTsdzRe64p1vzjUXQFKCTg==",
+-      "license": "MIT"
+-    },
+-    "node_modules/@next/swc-darwin-arm64": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-15.5.31.tgz",
+-      "integrity": "sha512-k8mDTxMWneSLCAsiUk9a+2pFjkKyAScZsrQLftMrwK5+7NU0NkjnCs7EdWJRIM5QbVMhTuJDpBTzAweVq6M46w==",
++    "node_modules/@typescript/typescript-linux-s390x": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-s390x/-/typescript-linux-s390x-7.1.2.tgz",
++      "integrity": "sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==",
+       "cpu": [
+-        "arm64"
++        "s390x"
+       ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "darwin"
++        "linux"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-darwin-x64": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-15.5.31.tgz",
+-      "integrity": "sha512-HPNzVgWb9Nnxw3jCi6RVgLxRf1qo2PjN/2w03mYo3Kb4kja0jXlU3H8zplcBvlx62ocpvvg6Flzg4882qvgx7g==",
++    "node_modules/@typescript/typescript-linux-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.2.tgz",
++      "integrity": "sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==",
+       "cpu": [
+         "x64"
+       ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "darwin"
++        "linux"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-linux-arm64-gnu": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-15.5.31.tgz",
+-      "integrity": "sha512-c1QK8A6Y+BBaW6lqs++AIXK65QFA/Ii5qYSGqAstFOUp38FPPBnTvluxujJxpzDT23r+n2R1ak9k04D6o6T8Eg==",
++    "node_modules/@typescript/typescript-netbsd-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-arm64/-/typescript-netbsd-arm64-7.1.2.tgz",
++      "integrity": "sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==",
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "glibc"
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "netbsd"
+       ],
+-      "license": "MIT",
++      "engines": {
++        "node": ">=16.20.0"
++      }
++    },
++    "node_modules/@typescript/typescript-netbsd-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-x64/-/typescript-netbsd-x64-7.1.2.tgz",
++      "integrity": "sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "netbsd"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-linux-arm64-musl": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-15.5.31.tgz",
+-      "integrity": "sha512-aGpkqoe9NZynTlyOz2S+eBgZbOdjXhpeUDv37qsWBHtPZi8BU+0DF0AgBas8GFLPn2W9e4Q0CiD7jfUj9BWLog==",
++    "node_modules/@typescript/typescript-openbsd-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-arm64/-/typescript-openbsd-arm64-7.1.2.tgz",
++      "integrity": "sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==",
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "openbsd"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-linux-x64-gnu": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-15.5.31.tgz",
+-      "integrity": "sha512-UelPWWwNzlc/Fr28euJEyulz+QeI05HTWJAtOIWXjOhDf1L2tigl1wqx/pVZzoZJVArJeaE70610BIszWphoPA==",
++    "node_modules/@typescript/typescript-openbsd-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-x64/-/typescript-openbsd-x64-7.1.2.tgz",
++      "integrity": "sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==",
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "openbsd"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-linux-x64-musl": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-15.5.31.tgz",
+-      "integrity": "sha512-+57M5zQJBoRIH01QAvIeOLYCl64PAfUiwjr2pXe7AHNUJX9lF2NBOGtgk8oFeGsYM23hOqACh22X12yF6sUcQA==",
++    "node_modules/@typescript/typescript-sunos-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-sunos-x64/-/typescript-sunos-x64-7.1.2.tgz",
++      "integrity": "sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==",
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+-        "linux"
++        "sunos"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-win32-arm64-msvc": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-15.5.31.tgz",
+-      "integrity": "sha512-A4Cebig0L36mIJU0aquODNWHonnQ5W6fZUrBFjhtuMNicbjdUmdvuCJFbVDk4bDBFW1u8uq1hcR9IpkBugEBGQ==",
++    "node_modules/@typescript/typescript-win32-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-7.1.2.tgz",
++      "integrity": "sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==",
+       "cpu": [
+         "arm64"
+       ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+         "win32"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@next/swc-win32-x64-msvc": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-15.5.31.tgz",
+-      "integrity": "sha512-v9NrsZ8TP9a+KlX1NyluTzU6e5AjEfo0X0iYyIYvI84hCAalY6GZNSrfEtJetapTha+dyH2iWq2X9Z3NurdIJQ==",
++    "node_modules/@typescript/typescript-win32-x64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.1.2.tgz",
++      "integrity": "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==",
+       "cpu": [
+         "x64"
+       ],
+-      "license": "MIT",
++      "dev": true,
++      "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+         "win32"
+       ],
+       "engines": {
+-        "node": ">= 10"
++        "node": ">=16.20.0"
+       }
+     },
+-    "node_modules/@nodelib/fs.scandir": {
+-      "version": "2.1.5",
+-      "resolved": "https://registry.npmjs.org/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz",
+-      "integrity": "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==",
++    "node_modules/@vitejs/plugin-react": {
++      "version": "6.3.1",
++      "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.3.1.tgz",
++      "integrity": "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@nodelib/fs.stat": "2.0.5",
+-        "run-parallel": "^1.1.9"
++        "@rolldown/pluginutils": "^1.1.1"
+       },
+       "engines": {
+-        "node": ">= 8"
+-      }
+-    },
+-    "node_modules/@nodelib/fs.stat": {
+-      "version": "2.0.5",
+-      "resolved": "https://registry.npmjs.org/@nodelib/fs.stat/-/fs.stat-2.0.5.tgz",
+-      "integrity": "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A==",
+-      "dev": true,
+-      "license": "MIT",
+-      "engines": {
+-        "node": ">= 8"
+-      }
+-    },
+-    "node_modules/@nodelib/fs.walk": {
+-      "version": "1.2.8",
+-      "resolved": "https://registry.npmjs.org/@nodelib/fs.walk/-/fs.walk-1.2.8.tgz",
+-      "integrity": "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "@nodelib/fs.scandir": "2.1.5",
+-        "fastq": "^1.6.0"
++        "node": "^20.19.0 || >=22.12.0"
+       },
+-      "engines": {
+-        "node": ">= 8"
+-      }
+-    },
+-    "node_modules/@swc/helpers": {
+-      "version": "0.5.15",
+-      "resolved": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.15.tgz",
+-      "integrity": "sha512-JQ5TuMi45Owi4/BIMAJBoSQoOJu12oOk/gADqlcUL9JEdHB8vyjUSsxqeNXnmXHjYKMi2WcYtezGEEhqUI/E2g==",
+-      "license": "Apache-2.0",
+-      "dependencies": {
+-        "tslib": "^2.8.0"
+-      }
+-    },
+-    "node_modules/@types/node": {
+-      "version": "22.20.8",
+-      "resolved": "https://registry.npmjs.org/@types/node/-/node-22.20.8.tgz",
+-      "integrity": "sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "undici-types": "~6.21.0"
+-      }
+-    },
+-    "node_modules/@types/react": {
+-      "version": "19.3.4",
+-      "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.4.tgz",
+-      "integrity": "sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "csstype": "^3.2.2"
+-      }
+-    },
+-    "node_modules/@types/react-dom": {
+-      "version": "19.3.0",
+-      "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
+-      "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
+-      "dev": true,
+-      "license": "MIT",
+       "peerDependencies": {
+-        "@types/react": "^19.3.0"
++        "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0",
++        "babel-plugin-react-compiler": "^1.0.0",
++        "oxc-transform-react": ">=0.152.0 <0.157.0",
++        "vite": "^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@rolldown/plugin-babel": {
++          "optional": true
++        },
++        "babel-plugin-react-compiler": {
++          "optional": true
++        },
++        "oxc-transform-react": {
++          "optional": true
++        }
+       }
+     },
+     "node_modules/any-promise": {
+@@ -1006,6 +970,7 @@
+       "version": "1.0.30001835",
+       "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz",
+       "integrity": "sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "opencollective",
+@@ -1060,12 +1025,6 @@
+         "node": ">= 6"
+       }
+     },
+-    "node_modules/client-only": {
+-      "version": "0.0.1",
+-      "resolved": "https://registry.npmjs.org/client-only/-/client-only-0.0.1.tgz",
+-      "integrity": "sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==",
+-      "license": "MIT"
+-    },
+     "node_modules/commander": {
+       "version": "4.1.1",
+       "resolved": "https://registry.npmjs.org/commander/-/commander-4.1.1.tgz",
+@@ -1076,19 +1035,32 @@
+         "node": ">= 6"
+       }
+     },
++    "node_modules/cookie": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/cookie/-/cookie-1.1.1.tgz",
++      "integrity": "sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/express"
++      }
++    },
+     "node_modules/csstype": {
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+       "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
+     "node_modules/detect-libc": {
+       "version": "2.1.2",
+       "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+       "integrity": "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==",
++      "dev": true,
+       "license": "Apache-2.0",
+-      "optional": true,
+       "engines": {
+         "node": ">=8"
+       }
+@@ -1278,50 +1250,311 @@
+         "node": ">= 0.4"
+       },
+       "funding": {
+-        "url": "https://github.com/sponsors/ljharb"
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/is-extglob": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz",
++      "integrity": "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/is-glob": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz",
++      "integrity": "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "is-extglob": "^2.1.1"
++      },
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/is-number": {
++      "version": "7.0.0",
++      "resolved": "https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz",
++      "integrity": "sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.12.0"
++      }
++    },
++    "node_modules/jiti": {
++      "version": "1.21.7",
++      "resolved": "https://registry.npmjs.org/jiti/-/jiti-1.21.7.tgz",
++      "integrity": "sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "jiti": "bin/jiti.js"
++      }
++    },
++    "node_modules/lightningcss": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz",
++      "integrity": "sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==",
++      "dev": true,
++      "license": "MPL-2.0",
++      "dependencies": {
++        "detect-libc": "^2.0.3"
++      },
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      },
++      "optionalDependencies": {
++        "lightningcss-android-arm64": "1.33.0",
++        "lightningcss-darwin-arm64": "1.33.0",
++        "lightningcss-darwin-x64": "1.33.0",
++        "lightningcss-freebsd-x64": "1.33.0",
++        "lightningcss-linux-arm-gnueabihf": "1.33.0",
++        "lightningcss-linux-arm64-gnu": "1.33.0",
++        "lightningcss-linux-arm64-musl": "1.33.0",
++        "lightningcss-linux-x64-gnu": "1.33.0",
++        "lightningcss-linux-x64-musl": "1.33.0",
++        "lightningcss-win32-arm64-msvc": "1.33.0",
++        "lightningcss-win32-x64-msvc": "1.33.0"
++      }
++    },
++    "node_modules/lightningcss-android-arm64": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.33.0.tgz",
++      "integrity": "sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      }
++    },
++    "node_modules/lightningcss-darwin-arm64": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.33.0.tgz",
++      "integrity": "sha512-Sciaz8eenNTKn9b3t7+xr0ipTp9YxKQY4npwQ3mrRuL0BAVHBLyZxofhaKBAVtzmtRZ/zTyo0/to4B1uWG/Djg==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      }
++    },
++    "node_modules/lightningcss-darwin-x64": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.33.0.tgz",
++      "integrity": "sha512-Z5UPAxzrjlWNNyGy6i65cJzzvgJ5D3T6wMvs+gWpY9d7qRhANrxqAp6LhxIgZhWEw18RfJTGcRxjuLIBr+m8XQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      }
++    },
++    "node_modules/lightningcss-freebsd-x64": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-freebsd-x64/-/lightningcss-freebsd-x64-1.33.0.tgz",
++      "integrity": "sha512-QQM/Ti/hQajJwCY+RiWuCZ9sdtI/XQk7nDK5vC8kkdwixezOlDgvDx7+RT+QjK6FcFT4MpsuoBnHIo/O3StRRg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      }
++    },
++    "node_modules/lightningcss-linux-arm-gnueabihf": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm-gnueabihf/-/lightningcss-linux-arm-gnueabihf-1.33.0.tgz",
++      "integrity": "sha512-N7FVBe6iS24MlM6R/4RBTxGhQheZGs7tiQ9U32UtF75NzP5Q7xWPRqLBCKxlRQRk3rY1jCIPLzx7WzOhuUIRLQ==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      }
++    },
++    "node_modules/lightningcss-linux-arm64-gnu": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-gnu/-/lightningcss-linux-arm64-gnu-1.33.0.tgz",
++      "integrity": "sha512-j2v/itmy4HlNxlc6voKXYgBqNi0Ng2LShg4z7GufpEgs05P+2suBVyi9I6YHq5uoVFx9ETin3eCEhLVyXGQnKg==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
++      }
++    },
++    "node_modules/lightningcss-linux-arm64-musl": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-musl/-/lightningcss-linux-arm64-musl-1.33.0.tgz",
++      "integrity": "sha512-yiO5ROMuYQgXbC60yjZU5CYSFZGKXL0HFATXt9mHJn1+zW55oCtMI9NfcVhYLMFDL7gV7oBPon/EmMMGg2OvtQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
+       }
+     },
+-    "node_modules/is-extglob": {
+-      "version": "2.1.1",
+-      "resolved": "https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz",
+-      "integrity": "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==",
++    "node_modules/lightningcss-linux-x64-gnu": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.33.0.tgz",
++      "integrity": "sha512-ar+Ju7LmcN0Jo4FpL4hpFybwNG9/3A/Br5KW2n2jyODg3MEZXaDYADdemoNS+BDNfMgKvylJLj4S5tyRActuAg==",
++      "cpu": [
++        "x64"
++      ],
+       "dev": true,
+-      "license": "MIT",
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
+       "engines": {
+-        "node": ">=0.10.0"
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
+       }
+     },
+-    "node_modules/is-glob": {
+-      "version": "4.0.3",
+-      "resolved": "https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz",
+-      "integrity": "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==",
++    "node_modules/lightningcss-linux-x64-musl": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.33.0.tgz",
++      "integrity": "sha512-RYiYbkokw0trfKqqzfF55lginwEPrD3OJDfTuJzFs1MK6iFnDenaz1fqLLtX4ITG3OktJQXOeTaw1awrBAlZPw==",
++      "cpu": [
++        "x64"
++      ],
+       "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "is-extglob": "^2.1.1"
+-      },
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
+       "engines": {
+-        "node": ">=0.10.0"
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
+       }
+     },
+-    "node_modules/is-number": {
+-      "version": "7.0.0",
+-      "resolved": "https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz",
+-      "integrity": "sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==",
++    "node_modules/lightningcss-win32-arm64-msvc": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.33.0.tgz",
++      "integrity": "sha512-1K+MPfLSFVpphzpdbfkhlWk6wBrTObBzS2T6db10PNOZgR9GoVsAWzwNyuhUYYbTp23j+4RrncfujZ4uAzXvwA==",
++      "cpu": [
++        "arm64"
++      ],
+       "dev": true,
+-      "license": "MIT",
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
+       "engines": {
+-        "node": ">=0.12.0"
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
+       }
+     },
+-    "node_modules/jiti": {
+-      "version": "1.21.7",
+-      "resolved": "https://registry.npmjs.org/jiti/-/jiti-1.21.7.tgz",
+-      "integrity": "sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A==",
++    "node_modules/lightningcss-win32-x64-msvc": {
++      "version": "1.33.0",
++      "resolved": "https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.33.0.tgz",
++      "integrity": "sha512-OlEICDx/Xl0FqSp4bry8zFnCvGpig3Gl4gCquvYwHuqJKEC1+n9NgDniFvqHGmMv1ZkqDJrDqKKSykTDX+ehuA==",
++      "cpu": [
++        "x64"
++      ],
+       "dev": true,
+-      "license": "MIT",
+-      "bin": {
+-        "jiti": "bin/jiti.js"
++      "license": "MPL-2.0",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">= 12.0.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/parcel"
+       }
+     },
+     "node_modules/lilconfig": {
+@@ -1384,6 +1617,7 @@
+       "version": "3.3.20",
+       "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
+       "integrity": "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "github",
+@@ -1398,84 +1632,22 @@
+         "node": "^10 || ^12 || ^13.7 || ^14 || >=15.0.1"
+       }
+     },
+-    "node_modules/next": {
+-      "version": "15.5.31",
+-      "resolved": "https://registry.npmjs.org/next/-/next-15.5.31.tgz",
+-      "integrity": "sha512-6YuF0bLfhmoIze5zgJT7QRinfQbbk46BoaX9OQncksfuWaAQ5biM1IwQV8GLBwXugdZdFuyVS8UxMy5bzfBZOg==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@next/env": "15.5.31",
+-        "@swc/helpers": "0.5.15",
+-        "caniuse-lite": "^1.0.30001579",
+-        "postcss": "8.4.31",
+-        "styled-jsx": "5.1.6"
+-      },
+-      "bin": {
+-        "next": "dist/bin/next"
+-      },
+-      "engines": {
+-        "node": "^18.18.0 || ^19.8.0 || >= 20.0.0"
+-      },
+-      "optionalDependencies": {
+-        "@next/swc-darwin-arm64": "15.5.31",
+-        "@next/swc-darwin-x64": "15.5.31",
+-        "@next/swc-linux-arm64-gnu": "15.5.31",
+-        "@next/swc-linux-arm64-musl": "15.5.31",
+-        "@next/swc-linux-x64-gnu": "15.5.31",
+-        "@next/swc-linux-x64-musl": "15.5.31",
+-        "@next/swc-win32-arm64-msvc": "15.5.31",
+-        "@next/swc-win32-x64-msvc": "15.5.31",
+-        "sharp": "^0.34.3 || ^0.35.5"
+-      },
+-      "peerDependencies": {
+-        "@opentelemetry/api": "^1.1.0",
+-        "@playwright/test": "^1.51.1",
+-        "babel-plugin-react-compiler": "*",
+-        "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0",
+-        "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0",
+-        "sass": "^1.3.0"
+-      },
+-      "peerDependenciesMeta": {
+-        "@opentelemetry/api": {
+-          "optional": true
+-        },
+-        "@playwright/test": {
+-          "optional": true
+-        },
+-        "babel-plugin-react-compiler": {
+-          "optional": true
+-        },
+-        "sass": {
+-          "optional": true
+-        }
+-      }
+-    },
+-    "node_modules/next/node_modules/postcss": {
+-      "version": "8.4.31",
+-      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.4.31.tgz",
+-      "integrity": "sha512-PS08Iboia9mts/2ygV3eLpY5ghnUcfLV/EXTOW1E2qYxJKGGBUtNjN76FYHnMs36RmARn41bC0AZmn+rR0OVpQ==",
+-      "funding": [
+-        {
+-          "type": "opencollective",
+-          "url": "https://opencollective.com/postcss/"
+-        },
+-        {
+-          "type": "tidelift",
+-          "url": "https://tidelift.com/funding/github/npm/postcss"
+-        },
+-        {
+-          "type": "github",
+-          "url": "https://github.com/sponsors/ai"
+-        }
++    "node_modules/napi-windows-process-start-time": {
++      "version": "0.1.0",
++      "resolved": "https://registry.npmjs.org/napi-windows-process-start-time/-/napi-windows-process-start-time-0.1.0.tgz",
++      "integrity": "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw==",
++      "cpu": [
++        "x64",
++        "arm64"
+       ],
++      "dev": true,
+       "license": "MIT",
+-      "dependencies": {
+-        "nanoid": "^3.3.6",
+-        "picocolors": "^1.0.0",
+-        "source-map-js": "^1.0.2"
+-      },
++      "optional": true,
++      "os": [
++        "win32"
++      ],
+       "engines": {
+-        "node": "^10 || ^12 || >=14"
++        "node": ">=20"
+       }
+     },
+     "node_modules/node-releases": {
+@@ -1529,6 +1701,7 @@
+       "version": "1.1.1",
+       "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+       "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
++      "dev": true,
+       "license": "ISC"
+     },
+     "node_modules/picomatch": {
+@@ -1758,6 +1931,48 @@
+         "react": "^19.3.1"
+       }
+     },
++    "node_modules/react-router": {
++      "version": "7.18.8",
++      "resolved": "https://registry.npmjs.org/react-router/-/react-router-7.18.8.tgz",
++      "integrity": "sha512-LnPnMZTy6gMR7HWjFAC30coppvwdLOfLgjG0qCkagWg5lc6mwlZngf1UxIW4iONj/DM91q+uttSr4w298Jytsw==",
++      "license": "MIT",
++      "dependencies": {
++        "cookie": "^1.0.1",
++        "set-cookie-parser": "^2.6.0"
++      },
++      "engines": {
++        "node": ">=20.0.0"
++      },
++      "peerDependencies": {
++        "@types/react": ">=18",
++        "react": ">=18",
++        "react-dom": ">=18"
++      },
++      "peerDependenciesMeta": {
++        "@types/react": {
++          "optional": true
++        },
++        "react-dom": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/react-router-dom": {
++      "version": "7.18.8",
++      "resolved": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.8.tgz",
++      "integrity": "sha512-tBoMzcF25ShzymD2MtGwU7DZ08PXebgwGbHXS2VZS13Y0Ghm0K0cKxire4/WFaPxcZlpNFJNpa4byabt6l1sAQ==",
++      "license": "MIT",
++      "dependencies": {
++        "react-router": "7.18.8"
++      },
++      "engines": {
++        "node": ">=20.0.0"
++      },
++      "peerDependencies": {
++        "react": ">=18",
++        "react-dom": ">=18"
++      }
++    },
+     "node_modules/read-cache": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/read-cache/-/read-cache-1.0.2.tgz",
+@@ -1811,6 +2026,41 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/rolldown": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.5.1.tgz",
++      "integrity": "sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@oxc-project/types": "=0.163.0",
++        "@rolldown/pluginutils": "^1.0.0"
++      },
++      "bin": {
++        "rolldown": "bin/cli.mjs"
++      },
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
++      },
++      "optionalDependencies": {
++        "@rolldown/binding-android-arm-eabi": "1.5.1",
++        "@rolldown/binding-android-arm64": "1.5.1",
++        "@rolldown/binding-darwin-arm64": "1.5.1",
++        "@rolldown/binding-darwin-x64": "1.5.1",
++        "@rolldown/binding-freebsd-x64": "1.5.1",
++        "@rolldown/binding-linux-arm-gnueabihf": "1.5.1",
++        "@rolldown/binding-linux-arm64-gnu": "1.5.1",
++        "@rolldown/binding-linux-arm64-musl": "1.5.1",
++        "@rolldown/binding-linux-ppc64-gnu": "1.5.1",
++        "@rolldown/binding-linux-s390x-gnu": "1.5.1",
++        "@rolldown/binding-linux-x64-gnu": "1.5.1",
++        "@rolldown/binding-linux-x64-musl": "1.5.1",
++        "@rolldown/binding-openharmony-arm64": "1.5.1",
++        "@rolldown/binding-wasm32-wasi": "1.5.1",
++        "@rolldown/binding-win32-arm64-msvc": "1.5.1",
++        "@rolldown/binding-win32-x64-msvc": "1.5.1"
++      }
++    },
+     "node_modules/run-parallel": {
+       "version": "1.2.0",
+       "resolved": "https://registry.npmjs.org/run-parallel/-/run-parallel-1.2.0.tgz",
+@@ -1841,101 +2091,22 @@
+       "integrity": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==",
+       "license": "MIT"
+     },
+-    "node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "license": "ISC",
+-      "optional": true,
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+-    "node_modules/sharp": {
+-      "version": "0.35.6",
+-      "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.35.6.tgz",
+-      "integrity": "sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==",
+-      "license": "Apache-2.0",
+-      "optional": true,
+-      "dependencies": {
+-        "@img/colour": "^1.1.0",
+-        "detect-libc": "^2.1.2",
+-        "semver": "^7.8.6"
+-      },
+-      "engines": {
+-        "node": ">=20.9.0"
+-      },
+-      "funding": {
+-        "url": "https://opencollective.com/libvips"
+-      },
+-      "optionalDependencies": {
+-        "@img/sharp-darwin-arm64": "0.35.6",
+-        "@img/sharp-darwin-x64": "0.35.6",
+-        "@img/sharp-freebsd-wasm32": "0.35.6",
+-        "@img/sharp-libvips-darwin-arm64": "1.3.5",
+-        "@img/sharp-libvips-darwin-x64": "1.3.5",
+-        "@img/sharp-libvips-linux-arm": "1.3.5",
+-        "@img/sharp-libvips-linux-arm64": "1.3.5",
+-        "@img/sharp-libvips-linux-ppc64": "1.3.5",
+-        "@img/sharp-libvips-linux-riscv64": "1.3.5",
+-        "@img/sharp-libvips-linux-s390x": "1.3.5",
+-        "@img/sharp-libvips-linux-x64": "1.3.5",
+-        "@img/sharp-libvips-linuxmusl-arm64": "1.3.5",
+-        "@img/sharp-libvips-linuxmusl-x64": "1.3.5",
+-        "@img/sharp-linux-arm": "0.35.6",
+-        "@img/sharp-linux-arm64": "0.35.6",
+-        "@img/sharp-linux-ppc64": "0.35.6",
+-        "@img/sharp-linux-riscv64": "0.35.6",
+-        "@img/sharp-linux-s390x": "0.35.6",
+-        "@img/sharp-linux-x64": "0.35.6",
+-        "@img/sharp-linuxmusl-arm64": "0.35.6",
+-        "@img/sharp-linuxmusl-x64": "0.35.6",
+-        "@img/sharp-webcontainers-wasm32": "0.35.6",
+-        "@img/sharp-win32-arm64": "0.35.6",
+-        "@img/sharp-win32-ia32": "0.35.6",
+-        "@img/sharp-win32-x64": "0.35.6"
+-      },
+-      "peerDependenciesMeta": {
+-        "@types/node": {
+-          "optional": true
+-        }
+-      }
++    "node_modules/set-cookie-parser": {
++      "version": "2.7.3",
++      "resolved": "https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-2.7.3.tgz",
++      "integrity": "sha512-irZHtTqurLna57KQG/s+fzOwv/J6XSH4cs8M/vsrY3uCaQ3S6+QJguAH0WdN47SXlk82voMZ4naWMQf8fdEoIg==",
++      "license": "MIT"
+     },
+     "node_modules/source-map-js": {
+       "version": "1.3.0",
+       "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+       "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
++      "dev": true,
+       "license": "BSD-3-Clause",
+       "engines": {
+         "node": ">=6.0.0"
+       }
+     },
+-    "node_modules/styled-jsx": {
+-      "version": "5.1.6",
+-      "resolved": "https://registry.npmjs.org/styled-jsx/-/styled-jsx-5.1.6.tgz",
+-      "integrity": "sha512-qSVyDTeMotdvQYoHWLNGwRFJHC+i+ZvdBRYosOFgC+Wg1vx4frN2/RG/NA7SYqqvKNLf39P2LSRA2pu6n0XYZA==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "client-only": "0.0.1"
+-      },
+-      "engines": {
+-        "node": ">= 12.0.0"
+-      },
+-      "peerDependencies": {
+-        "react": ">= 16.8.0 || 17.x.x || ^18.0.0-0 || ^19.0.0-0"
+-      },
+-      "peerDependenciesMeta": {
+-        "@babel/core": {
+-          "optional": true
+-        },
+-        "babel-plugin-macros": {
+-          "optional": true
+-        }
+-      }
+-    },
+     "node_modules/sucrase": {
+       "version": "3.35.1",
+       "resolved": "https://registry.npmjs.org/sucrase/-/sucrase-3.35.1.tgz",
+@@ -2101,30 +2272,46 @@
+       "dev": true,
+       "license": "Apache-2.0"
+     },
+-    "node_modules/tslib": {
+-      "version": "2.9.1",
+-      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+-      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+-      "license": "0BSD"
+-    },
+     "node_modules/typescript": {
+-      "version": "5.9.3",
+-      "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+-      "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz",
++      "integrity": "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "bin": {
+-        "tsc": "bin/tsc",
+-        "tsserver": "bin/tsserver"
++        "tsc": "bin/tsc"
+       },
+       "engines": {
+-        "node": ">=14.17"
++        "node": ">=16.20.0"
++      },
++      "optionalDependencies": {
++        "@typescript/typescript-aix-ppc64": "7.1.2",
++        "@typescript/typescript-android-arm64": "7.1.2",
++        "@typescript/typescript-darwin-arm64": "7.1.2",
++        "@typescript/typescript-darwin-x64": "7.1.2",
++        "@typescript/typescript-freebsd-arm64": "7.1.2",
++        "@typescript/typescript-freebsd-x64": "7.1.2",
++        "@typescript/typescript-linux-arm": "7.1.2",
++        "@typescript/typescript-linux-arm64": "7.1.2",
++        "@typescript/typescript-linux-loong64": "7.1.2",
++        "@typescript/typescript-linux-mips64el": "7.1.2",
++        "@typescript/typescript-linux-ppc64": "7.1.2",
++        "@typescript/typescript-linux-riscv64": "7.1.2",
++        "@typescript/typescript-linux-s390x": "7.1.2",
++        "@typescript/typescript-linux-x64": "7.1.2",
++        "@typescript/typescript-netbsd-arm64": "7.1.2",
++        "@typescript/typescript-netbsd-x64": "7.1.2",
++        "@typescript/typescript-openbsd-arm64": "7.1.2",
++        "@typescript/typescript-openbsd-x64": "7.1.2",
++        "@typescript/typescript-sunos-x64": "7.1.2",
++        "@typescript/typescript-win32-arm64": "7.1.2",
++        "@typescript/typescript-win32-x64": "7.1.2"
+       }
+     },
+     "node_modules/undici-types": {
+-      "version": "6.21.0",
+-      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz",
+-      "integrity": "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==",
++      "version": "8.9.0",
++      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
++      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
+       "dev": true,
+       "license": "MIT"
+     },
+@@ -2165,6 +2352,98 @@
+       "integrity": "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==",
+       "dev": true,
+       "license": "MIT"
++    },
++    "node_modules/vite": {
++      "version": "8.4.4",
++      "resolved": "https://registry.npmjs.org/vite/-/vite-8.4.4.tgz",
++      "integrity": "sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "lightningcss": "^1.33.0",
++        "picomatch": "^4.0.7",
++        "postcss": "^8.5.35",
++        "rolldown": "~1.5.0",
++        "tinyglobby": "^0.2.17"
++      },
++      "bin": {
++        "vite": "bin/vite.js"
++      },
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
++      },
++      "funding": {
++        "url": "https://github.com/vitejs/vite?sponsor=1"
++      },
++      "optionalDependencies": {
++        "fsevents": "~2.3.3",
++        "napi-windows-process-start-time": "^0.1.0"
++      },
++      "peerDependencies": {
++        "@types/node": "^20.19.0 || >=22.12.0",
++        "@vitejs/devtools": "^0.7.1 || ^0.8.0 || ^0.9.0",
++        "esbuild": "^0.27.0 || ^0.28.0",
++        "jiti": ">=1.21.0",
++        "less": "^4.0.0",
++        "sass": "^1.70.0",
++        "sass-embedded": "^1.70.0",
++        "stylus": ">=0.54.8",
++        "sugarss": "^5.0.0",
++        "terser": "^5.16.0",
++        "tsx": "^4.8.1",
++        "yaml": "^2.4.2"
++      },
++      "peerDependenciesMeta": {
++        "@types/node": {
++          "optional": true
++        },
++        "@vitejs/devtools": {
++          "optional": true
++        },
++        "esbuild": {
++          "optional": true
++        },
++        "jiti": {
++          "optional": true
++        },
++        "less": {
++          "optional": true
++        },
++        "sass": {
++          "optional": true
++        },
++        "sass-embedded": {
++          "optional": true
++        },
++        "stylus": {
++          "optional": true
++        },
++        "sugarss": {
++          "optional": true
++        },
++        "terser": {
++          "optional": true
++        },
++        "tsx": {
++          "optional": true
++        },
++        "yaml": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/vite/node_modules/picomatch": {
++      "version": "4.0.7",
++      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
++      "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/jonschlinkert"
++      }
+     }
+   }
+ }
+diff --git a/mak-finance-hub/client/package.json b/mak-finance-hub/client/package.json
+new file mode 100644
+index 0000000..c3760c6
+--- /dev/null
++++ b/mak-finance-hub/client/package.json
+@@ -0,0 +1,28 @@
++{
++  "name": "mak-finance-hub-client",
++  "private": true,
++  "type": "module",
++  "scripts": {
++    "dev": "vite",
++    "build": "tsc --noEmit && vite build",
++    "preview": "vite preview",
++    "export-roles": "python ../server/scripts/export_roles.py",
++    "export-mock": "python ../server/scripts/export_mock_data.py"
++  },
++  "dependencies": {
++    "react": "^19.3.1",
++    "react-dom": "^19.3.1",
++    "react-router-dom": "^7.18.8"
++  },
++  "devDependencies": {
++    "@types/node": "^26.6.12",
++    "@types/react": "^19.3.4",
++    "@types/react-dom": "^19.3.0",
++    "@vitejs/plugin-react": "^6.3.1",
++    "autoprefixer": "^10.7.1",
++    "postcss": "^8.5.35",
++    "tailwindcss": "^3.4.19",
++    "typescript": "^7.1.2",
++    "vite": "^8.4.4"
++  }
++}
+diff --git a/mak-finance-hub/frontend/postcss.config.mjs b/mak-finance-hub/client/postcss.config.mjs
+similarity index 100%
+rename from mak-finance-hub/frontend/postcss.config.mjs
+rename to mak-finance-hub/client/postcss.config.mjs
+diff --git a/mak-finance-hub/client/src/App.tsx b/mak-finance-hub/client/src/App.tsx
+new file mode 100644
+index 0000000..7b0e356
+--- /dev/null
++++ b/mak-finance-hub/client/src/App.tsx
+@@ -0,0 +1,33 @@
++import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
++import { ModuleShell } from "@/components/layout/ModuleShell";
++import { financeNav } from "@/components/layout/navigation";
++import { SessionProvider } from "@/context/SessionProvider";
++import { ReconciliationWorkbench } from "@/features/accounts/ReconciliationWorkbench";
++import ComingSoon from "@/pages/ComingSoon";
++import { Dashboard } from "@/pages/Dashboard/Dashboard";
++import { OrdersPage } from "@/pages/Transactions/OrdersPage";
++import { ExpensesPage } from "@/pages/Transactions/ExpensesPage";
++import { PartnerPayables } from "@/pages/Transactions/PartnerPayables";
++
++function Layout() {
++  return <SessionProvider><ModuleShell title="Mak Finance Hub" nav={financeNav}><Outlet /></ModuleShell></SessionProvider>;
++}
++
++export default function App() {
++  return (
++    <BrowserRouter>
++      <Routes>
++        <Route path="/" element={<Navigate to="/finance" replace />} />
++        <Route path="/finance" element={<Layout />}>
++          <Route index element={<Dashboard />} />
++          <Route path="orders" element={<OrdersPage />} />
++          <Route path="expenses" element={<ExpensesPage />} />
++          <Route path="payouts/partners" element={<PartnerPayables />} />
++          <Route path="settlements/tng" element={<ReconciliationWorkbench key="tng" provider="tng" />} />
++          <Route path="delivery/lalamove" element={<ReconciliationWorkbench key="lalamove" provider="lalamove" />} />
++          <Route path="*" element={<ComingSoon />} />
++        </Route>
++      </Routes>
++    </BrowserRouter>
++  );
++}
+diff --git a/mak-finance-hub/frontend/src/shared/layout/ModuleShell.tsx b/mak-finance-hub/client/src/components/layout/ModuleShell.tsx
+similarity index 90%
+rename from mak-finance-hub/frontend/src/shared/layout/ModuleShell.tsx
+rename to mak-finance-hub/client/src/components/layout/ModuleShell.tsx
+index f6b588e..373b7d6 100644
+--- a/mak-finance-hub/frontend/src/shared/layout/ModuleShell.tsx
++++ b/mak-finance-hub/client/src/components/layout/ModuleShell.tsx
+@@ -1,15 +1,14 @@
+-"use client";
+-import Link from "next/link";
+-import { usePathname } from "next/navigation";
++import { Link } from "react-router-dom";
++import { useLocation } from "react-router-dom";
+ import { useState } from "react";
+-import { cn } from "@/shared/lib/cn";
+-import { USE_MOCK, useSession, type FinanceRole } from "@/shared/auth/SessionProvider";
+-import type { NavGroup } from "@/modules/finance/definition";
++import { cn } from "@/utils/cn";
++import { USE_MOCK, useSession, type FinanceRole } from "@/context/SessionProvider";
++import type { NavGroup } from "@/components/layout/navigation";
+ 
+ const ROLE_LABELS: Record<string, string> = { superadmin: "Boss (superadmin)", finance_staff: "Finance staff", auditor: "Auditor", it_admin: "IT admin", sales_manager: "Sales manager", sales_rep: "Sales rep", partner: "Partner", system: "System" };
+ 
+ export function ModuleShell({ title, nav, children }: { title: string; nav: NavGroup[]; children: React.ReactNode }) {
+-  const path = usePathname();
++  const path = useLocation().pathname;
+   const s = useSession();
+   const [open, setOpen] = useState(false);
+   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+@@ -31,7 +30,7 @@ export function ModuleShell({ title, nav, children }: { title: string; nav: NavG
+           {!collapsed[g.id] && g.items.map((i) => {
+             const active = i.href === "/finance" ? path === i.href : path.startsWith(i.href);
+             return (
+-              <Link key={i.href} href={i.href} onClick={() => setOpen(false)}
++              <Link key={i.href} to={i.href} onClick={() => setOpen(false)}
+                 className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold", active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100")}>
+                 <span aria-hidden>{i.icon}</span><span className="flex-1">{i.label}</span>
+                 {i.status === "soon" && <span className="rounded-full bg-slate-100 px-2 text-[10px] font-bold text-slate-400">soon</span>}
+diff --git a/mak-finance-hub/frontend/src/modules/finance/definition.ts b/mak-finance-hub/client/src/components/layout/navigation.ts
+similarity index 100%
+rename from mak-finance-hub/frontend/src/modules/finance/definition.ts
+rename to mak-finance-hub/client/src/components/layout/navigation.ts
+diff --git a/mak-finance-hub/frontend/src/shared/ui/ui.tsx b/mak-finance-hub/client/src/components/ui/ui.tsx
+similarity index 98%
+rename from mak-finance-hub/frontend/src/shared/ui/ui.tsx
+rename to mak-finance-hub/client/src/components/ui/ui.tsx
+index b56ae81..97a3255 100644
+--- a/mak-finance-hub/frontend/src/shared/ui/ui.tsx
++++ b/mak-finance-hub/client/src/components/ui/ui.tsx
+@@ -1,5 +1,4 @@
+-"use client";
+-import { cn } from "@/shared/lib/cn";
++import { cn } from "@/utils/cn";
+ 
+ export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+   return <div className={cn("rounded-2xl border border-slate-200 bg-white shadow-sm", className)}>{children}</div>;
+diff --git a/mak-finance-hub/frontend/src/shared/auth/SessionProvider.tsx b/mak-finance-hub/client/src/context/SessionProvider.tsx
+similarity index 90%
+rename from mak-finance-hub/frontend/src/shared/auth/SessionProvider.tsx
+rename to mak-finance-hub/client/src/context/SessionProvider.tsx
+index 30605ab..13b4c80 100644
+--- a/mak-finance-hub/frontend/src/shared/auth/SessionProvider.tsx
++++ b/mak-finance-hub/client/src/context/SessionProvider.tsx
+@@ -1,9 +1,8 @@
+-"use client";
+ import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+-import { api } from "@/shared/api/client";
+-import roles from "./roles.generated.json";
++import { api } from "@/services/client";
++import roles from "@/context/roles.generated.json";
+ 
+-export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "1";
++export const USE_MOCK = import.meta.env.VITE_USE_MOCK === "1";
+ export type FinanceRole = keyof typeof roles.finance;
+ 
+ type Session = {
+diff --git a/mak-finance-hub/frontend/src/shared/auth/roles.generated.json b/mak-finance-hub/client/src/context/roles.generated.json
+similarity index 100%
+rename from mak-finance-hub/frontend/src/shared/auth/roles.generated.json
+rename to mak-finance-hub/client/src/context/roles.generated.json
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/ReconciliationWorkbench.tsx b/mak-finance-hub/client/src/features/accounts/ReconciliationWorkbench.tsx
+similarity index 88%
+rename from mak-finance-hub/frontend/src/modules/finance/components/ReconciliationWorkbench.tsx
+rename to mak-finance-hub/client/src/features/accounts/ReconciliationWorkbench.tsx
+index 75fc8ad..883dd17 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/ReconciliationWorkbench.tsx
++++ b/mak-finance-hub/client/src/features/accounts/ReconciliationWorkbench.tsx
+@@ -1,13 +1,12 @@
+-"use client";
+ import { useState } from "react";
+-import { Guard } from "@/shared/auth/Guard";
+-import { useSession } from "@/shared/auth/SessionProvider";
+-import { Button, Card, DataTable, Modal, PageHeader, StatTile, StatusBadge, Toast } from "@/shared/ui/ui";
+-import { humanize } from "@/shared/lib/money";
+-import { financeApi } from "../api";
+-import { useAsync } from "../useAsync";
+-import { providerViews } from "./reconProviders";
+-import type { ReconRow } from "../types";
++import { Guard } from "@/features/authentication/Guard";
++import { useSession } from "@/context/SessionProvider";
++import { Button, Card, DataTable, Modal, PageHeader, StatTile, StatusBadge, Toast } from "@/components/ui/ui";
++import { humanize } from "@/utils/money";
++import { financeApi } from "@/services/financeApi";
++import { useAsync } from "@/hooks/useAsync";
++import { providerViews } from "@/features/accounts/reconProviders";
++import type { ReconRow } from "@/types/finance";
+ 
+ export function ReconciliationWorkbench({ provider }: { provider: string }) {
+   return <Guard capability="reconcile"><Body provider={provider} /></Guard>;
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/reconProviders.tsx b/mak-finance-hub/client/src/features/accounts/reconProviders.tsx
+similarity index 95%
+rename from mak-finance-hub/frontend/src/modules/finance/components/reconProviders.tsx
+rename to mak-finance-hub/client/src/features/accounts/reconProviders.tsx
+index 7bae9ec..ed14f1a 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/reconProviders.tsx
++++ b/mak-finance-hub/client/src/features/accounts/reconProviders.tsx
+@@ -1,6 +1,6 @@
+ /** Only the DIFFERENCES between providers live here. The workbench itself is written once. */
+-import { formatMYR } from "@/shared/lib/money";
+-import type { ReconRow } from "../types";
++import { formatMYR } from "@/utils/money";
++import type { ReconRow } from "@/types/finance";
+ 
+ export type Col = { key: string; header: string; render: (r: ReconRow) => React.ReactNode; align?: "right" };
+ export type ProviderView = { title: string; subtitle: string; importLabel: string; archiveLabel: string; headline: string[]; columns: Col[] };
+diff --git a/mak-finance-hub/frontend/src/shared/auth/Guard.tsx b/mak-finance-hub/client/src/features/authentication/Guard.tsx
+similarity index 81%
+rename from mak-finance-hub/frontend/src/shared/auth/Guard.tsx
+rename to mak-finance-hub/client/src/features/authentication/Guard.tsx
+index c845e4a..2914c04 100644
+--- a/mak-finance-hub/frontend/src/shared/auth/Guard.tsx
++++ b/mak-finance-hub/client/src/features/authentication/Guard.tsx
+@@ -1,6 +1,5 @@
+-"use client";
+-import { EmptyState } from "@/shared/ui/ui";
+-import { useSession } from "./SessionProvider";
++import { EmptyState } from "@/components/ui/ui";
++import { useSession } from "@/context/SessionProvider";
+ 
+ /** Hides a page the viewer may not open. The server enforces the same rule; this only avoids a blank screen. */
+ export function Guard({ capability, children }: { capability: string; children: React.ReactNode }) {
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/RecordOrderModal.tsx b/mak-finance-hub/client/src/features/transactions/RecordOrderModal.tsx
+similarity index 93%
+rename from mak-finance-hub/frontend/src/modules/finance/components/RecordOrderModal.tsx
+rename to mak-finance-hub/client/src/features/transactions/RecordOrderModal.tsx
+index 686af5c..098a54e 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/RecordOrderModal.tsx
++++ b/mak-finance-hub/client/src/features/transactions/RecordOrderModal.tsx
+@@ -1,9 +1,8 @@
+-"use client";
+ import { useEffect, useState } from "react";
+-import { Button, Modal } from "@/shared/ui/ui";
+-import { formatMYR } from "@/shared/lib/money";
+-import { financeApi } from "../api";
+-import type { Partner, Preview } from "../types";
++import { Button, Modal } from "@/components/ui/ui";
++import { formatMYR } from "@/utils/money";
++import { financeApi } from "@/services/financeApi";
++import type { Partner, Preview } from "@/types/finance";
+ 
+ export function RecordOrderModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+   const [partners, setPartners] = useState<Partner[]>([]);
+diff --git a/mak-finance-hub/frontend/src/modules/finance/useAsync.ts b/mak-finance-hub/client/src/hooks/useAsync.ts
+similarity index 97%
+rename from mak-finance-hub/frontend/src/modules/finance/useAsync.ts
+rename to mak-finance-hub/client/src/hooks/useAsync.ts
+index cdafe2e..45247c5 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/useAsync.ts
++++ b/mak-finance-hub/client/src/hooks/useAsync.ts
+@@ -1,4 +1,3 @@
+-"use client";
+ import { useCallback, useEffect, useState } from "react";
+ 
+ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
+diff --git a/mak-finance-hub/frontend/src/app/globals.css b/mak-finance-hub/client/src/index.css
+similarity index 59%
+rename from mak-finance-hub/frontend/src/app/globals.css
+rename to mak-finance-hub/client/src/index.css
+index 7bed0f9..76778eb 100644
+--- a/mak-finance-hub/frontend/src/app/globals.css
++++ b/mak-finance-hub/client/src/index.css
+@@ -3,3 +3,5 @@
+ @tailwind utilities;
+ 
+ body { @apply bg-slate-50 text-slate-800 antialiased; }
++
++:root { --font-jakarta: "Plus Jakarta Sans"; --font-mono: "JetBrains Mono"; }
+diff --git a/mak-finance-hub/client/src/main.tsx b/mak-finance-hub/client/src/main.tsx
+new file mode 100644
+index 0000000..04421b5
+--- /dev/null
++++ b/mak-finance-hub/client/src/main.tsx
+@@ -0,0 +1,6 @@
++import { StrictMode } from "react";
++import { createRoot } from "react-dom/client";
++import App from "./App";
++import "./index.css";
++
++createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+diff --git a/mak-finance-hub/frontend/src/app/finance/[...slug]/page.tsx b/mak-finance-hub/client/src/pages/ComingSoon.tsx
+similarity index 49%
+rename from mak-finance-hub/frontend/src/app/finance/[...slug]/page.tsx
+rename to mak-finance-hub/client/src/pages/ComingSoon.tsx
+index 4965041..e3b8c6f 100644
+--- a/mak-finance-hub/frontend/src/app/finance/[...slug]/page.tsx
++++ b/mak-finance-hub/client/src/pages/ComingSoon.tsx
+@@ -1,11 +1,9 @@
+-"use client";
+-import { usePathname } from "next/navigation";
+-import { findNavItem } from "@/modules/finance/definition";
+-import { Card, EmptyState, PageHeader } from "@/shared/ui/ui";
++import { useLocation } from "react-router-dom";
++import { findNavItem } from "@/components/layout/navigation";
++import { Card, EmptyState, PageHeader } from "@/components/ui/ui";
+ 
+-/** Every nav item marked "soon" lands here, so the whole sidebar works from day one. Build the real page by adding a folder next to this one. */
+ export default function ComingSoon() {
+-  const item = findNavItem(usePathname());
++  const item = findNavItem(useLocation().pathname);
+   return (
+     <>
+       <PageHeader title={item?.label ?? "Not found"} subtitle={item?.blurb} />
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/Dashboard.tsx b/mak-finance-hub/client/src/pages/Dashboard/Dashboard.tsx
+similarity index 80%
+rename from mak-finance-hub/frontend/src/modules/finance/components/Dashboard.tsx
+rename to mak-finance-hub/client/src/pages/Dashboard/Dashboard.tsx
+index 924883b..d3e785b 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/Dashboard.tsx
++++ b/mak-finance-hub/client/src/pages/Dashboard/Dashboard.tsx
+@@ -1,12 +1,11 @@
+-"use client";
+-import Link from "next/link";
+-import { useSession } from "@/shared/auth/SessionProvider";
+-import { Guard } from "@/shared/auth/Guard";
+-import { Card, PageHeader, StatTile } from "@/shared/ui/ui";
+-import { formatMYR } from "@/shared/lib/money";
+-import { financeApi } from "../api";
+-import { useAsync } from "../useAsync";
+-import { cn } from "@/shared/lib/cn";
++import { Link } from "react-router-dom";
++import { useSession } from "@/context/SessionProvider";
++import { Guard } from "@/features/authentication/Guard";
++import { Card, PageHeader, StatTile } from "@/components/ui/ui";
++import { formatMYR } from "@/utils/money";
++import { financeApi } from "@/services/financeApi";
++import { useAsync } from "@/hooks/useAsync";
++import { cn } from "@/utils/cn";
+ 
+ export function Dashboard() {
+   return <Guard capability="view_dashboard"><Body /></Guard>;
+@@ -21,7 +20,7 @@ function Body() {
+   return (
+     <>
+       <PageHeader title="Dashboard" subtitle="Where every ringgit from the customer goes. Profit figures are visible to the boss only."
+-        actions={s.can("record_order") ? <Link href="/finance/orders" className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white">+ Record order</Link> : null} />
++        actions={s.can("record_order") ? <Link to="/finance/orders" className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white">+ Record order</Link> : null} />
+       {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+       {loading && !data ? <p className="text-sm text-slate-400">Loading…</p> : (
+         <>
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/ExpensesPage.tsx b/mak-finance-hub/client/src/pages/Transactions/ExpensesPage.tsx
+similarity index 91%
+rename from mak-finance-hub/frontend/src/modules/finance/components/ExpensesPage.tsx
+rename to mak-finance-hub/client/src/pages/Transactions/ExpensesPage.tsx
+index fc2f152..ca9df66 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/ExpensesPage.tsx
++++ b/mak-finance-hub/client/src/pages/Transactions/ExpensesPage.tsx
+@@ -1,12 +1,11 @@
+-"use client";
+ import { useState } from "react";
+-import { Guard } from "@/shared/auth/Guard";
+-import { useSession } from "@/shared/auth/SessionProvider";
+-import { Button, Card, DataTable, Modal, PageHeader, StatTile, StatusBadge } from "@/shared/ui/ui";
+-import { formatMYR, humanize } from "@/shared/lib/money";
+-import { financeApi } from "../api";
+-import { useAsync } from "../useAsync";
+-import type { ExpenseRow } from "../types";
++import { Guard } from "@/features/authentication/Guard";
++import { useSession } from "@/context/SessionProvider";
++import { Button, Card, DataTable, Modal, PageHeader, StatTile, StatusBadge } from "@/components/ui/ui";
++import { formatMYR, humanize } from "@/utils/money";
++import { financeApi } from "@/services/financeApi";
++import { useAsync } from "@/hooks/useAsync";
++import type { ExpenseRow } from "@/types/finance";
+ 
+ const CATEGORIES = ["MARKETING_ADS", "PACKAGING_SUBSIDY", "SOFTWARE_HOSTING", "SALARIES_WAGES", "OFFICE_KITCHEN_RENT", "CUSTOMER_REFUNDS", "MISC_OPEX"];
+ 
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/OrdersPage.tsx b/mak-finance-hub/client/src/pages/Transactions/OrdersPage.tsx
+similarity index 86%
+rename from mak-finance-hub/frontend/src/modules/finance/components/OrdersPage.tsx
+rename to mak-finance-hub/client/src/pages/Transactions/OrdersPage.tsx
+index 86c9ee5..985d698 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/OrdersPage.tsx
++++ b/mak-finance-hub/client/src/pages/Transactions/OrdersPage.tsx
+@@ -1,13 +1,12 @@
+-"use client";
+ import { useState } from "react";
+-import { Guard } from "@/shared/auth/Guard";
+-import { useSession } from "@/shared/auth/SessionProvider";
+-import { Button, Card, DataTable, PageHeader, StatusBadge } from "@/shared/ui/ui";
+-import { formatMYR } from "@/shared/lib/money";
+-import { financeApi } from "../api";
+-import { useAsync } from "../useAsync";
+-import type { OrderRow } from "../types";
+-import { RecordOrderModal } from "./RecordOrderModal";
++import { Guard } from "@/features/authentication/Guard";
++import { useSession } from "@/context/SessionProvider";
++import { Button, Card, DataTable, PageHeader, StatusBadge } from "@/components/ui/ui";
++import { formatMYR } from "@/utils/money";
++import { financeApi } from "@/services/financeApi";
++import { useAsync } from "@/hooks/useAsync";
++import type { OrderRow } from "@/types/finance";
++import { RecordOrderModal } from "@/features/transactions/RecordOrderModal";
+ 
+ export function OrdersPage() {
+   return <Guard capability="view_transactions"><Body /></Guard>;
+diff --git a/mak-finance-hub/frontend/src/modules/finance/components/PartnerPayables.tsx b/mak-finance-hub/client/src/pages/Transactions/PartnerPayables.tsx
+similarity index 77%
+rename from mak-finance-hub/frontend/src/modules/finance/components/PartnerPayables.tsx
+rename to mak-finance-hub/client/src/pages/Transactions/PartnerPayables.tsx
+index 464c10c..9a1fedd 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/components/PartnerPayables.tsx
++++ b/mak-finance-hub/client/src/pages/Transactions/PartnerPayables.tsx
+@@ -1,10 +1,9 @@
+-"use client";
+-import { Guard } from "@/shared/auth/Guard";
+-import { Card, DataTable, PageHeader, StatusBadge } from "@/shared/ui/ui";
+-import { formatMYR } from "@/shared/lib/money";
+-import { financeApi } from "../api";
+-import { useAsync } from "../useAsync";
+-import type { Payable } from "../types";
++import { Guard } from "@/features/authentication/Guard";
++import { Card, DataTable, PageHeader, StatusBadge } from "@/components/ui/ui";
++import { formatMYR } from "@/utils/money";
++import { financeApi } from "@/services/financeApi";
++import { useAsync } from "@/hooks/useAsync";
++import type { Payable } from "@/types/finance";
+ 
+ export function PartnerPayables() {
+   return <Guard capability="view_transactions"><Body /></Guard>;
+diff --git a/mak-finance-hub/frontend/src/shared/api/client.ts b/mak-finance-hub/client/src/services/client.ts
+similarity index 100%
+rename from mak-finance-hub/frontend/src/shared/api/client.ts
+rename to mak-finance-hub/client/src/services/client.ts
+diff --git a/mak-finance-hub/frontend/src/modules/finance/api.ts b/mak-finance-hub/client/src/services/financeApi.ts
+similarity index 89%
+rename from mak-finance-hub/frontend/src/modules/finance/api.ts
+rename to mak-finance-hub/client/src/services/financeApi.ts
+index d32cd04..a400036 100644
+--- a/mak-finance-hub/frontend/src/modules/finance/api.ts
++++ b/mak-finance-hub/client/src/services/financeApi.ts
+@@ -1,8 +1,8 @@
+-/** The ONLY place the finance UI fetches data. NEXT_PUBLIC_USE_MOCK=1 swaps in the generated demo data. */
+-import { api } from "@/shared/api/client";
+-import { USE_MOCK } from "@/shared/auth/SessionProvider";
+-import mock from "./mock/mock-data.generated.json";
+-import type { ExpensesResponse, OrderRow, Partner, Payable, Preview, ReconResponse, SummaryResponse } from "./types";
++/** The ONLY place the finance UI fetches data. VITE_USE_MOCK=1 swaps in the generated demo data. */
++import { api } from "@/services/client";
++import { USE_MOCK } from "@/context/SessionProvider";
++import mock from "@/services/mock/mock-data.generated.json";
++import type { ExpensesResponse, OrderRow, Partner, Payable, Preview, ReconResponse, SummaryResponse } from "@/types/finance";
+ 
+ const M = mock as any;
+ const view = (canProfit: boolean) => (canProfit ? "boss" : "finance_staff");
+diff --git a/mak-finance-hub/frontend/src/modules/finance/mock/mock-data.generated.json b/mak-finance-hub/client/src/services/mock/mock-data.generated.json
+similarity index 100%
+rename from mak-finance-hub/frontend/src/modules/finance/mock/mock-data.generated.json
+rename to mak-finance-hub/client/src/services/mock/mock-data.generated.json
+diff --git a/mak-finance-hub/frontend/src/modules/finance/types.ts b/mak-finance-hub/client/src/types/finance.ts
+similarity index 100%
+rename from mak-finance-hub/frontend/src/modules/finance/types.ts
+rename to mak-finance-hub/client/src/types/finance.ts
+diff --git a/mak-finance-hub/frontend/src/shared/lib/cn.ts b/mak-finance-hub/client/src/utils/cn.ts
+similarity index 100%
+rename from mak-finance-hub/frontend/src/shared/lib/cn.ts
+rename to mak-finance-hub/client/src/utils/cn.ts
+diff --git a/mak-finance-hub/frontend/src/shared/lib/money.ts b/mak-finance-hub/client/src/utils/money.ts
+similarity index 100%
+rename from mak-finance-hub/frontend/src/shared/lib/money.ts
+rename to mak-finance-hub/client/src/utils/money.ts
+diff --git a/mak-finance-hub/client/src/vite-env.d.ts b/mak-finance-hub/client/src/vite-env.d.ts
+new file mode 100644
+index 0000000..11f02fe
+--- /dev/null
++++ b/mak-finance-hub/client/src/vite-env.d.ts
+@@ -0,0 +1 @@
++/// <reference types="vite/client" />
+diff --git a/mak-finance-hub/frontend/tailwind.config.ts b/mak-finance-hub/client/tailwind.config.ts
+similarity index 87%
+rename from mak-finance-hub/frontend/tailwind.config.ts
+rename to mak-finance-hub/client/tailwind.config.ts
+index 1195185..a361095 100644
+--- a/mak-finance-hub/frontend/tailwind.config.ts
++++ b/mak-finance-hub/client/tailwind.config.ts
+@@ -1,7 +1,7 @@
+ import type { Config } from "tailwindcss";
+ 
+ export default {
+-  content: ["./src/**/*.{ts,tsx}"],
++  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+   theme: {
+     extend: {
+       colors: { brand: { 50: "#fff7ed", 100: "#ffedd5", 500: "#f97316", 600: "#ea580c", 700: "#c2410c" } },
+diff --git a/mak-finance-hub/client/tsconfig.json b/mak-finance-hub/client/tsconfig.json
+new file mode 100644
+index 0000000..b906581
+--- /dev/null
++++ b/mak-finance-hub/client/tsconfig.json
+@@ -0,0 +1,8 @@
++{
++  "compilerOptions": {
++    "target": "ES2020", "lib": ["dom", "dom.iterable", "esnext"], "module": "esnext", "moduleResolution": "bundler",
++    "jsx": "react-jsx", "strict": true, "noEmit": true, "skipLibCheck": true, "esModuleInterop": true,
++    "resolveJsonModule": true, "isolatedModules": true, "paths": { "@/*": ["./src/*"] }
++  },
++  "include": ["src"]
++}
+diff --git a/mak-finance-hub/client/vite.config.ts b/mak-finance-hub/client/vite.config.ts
+new file mode 100644
+index 0000000..ff34dc3
+--- /dev/null
++++ b/mak-finance-hub/client/vite.config.ts
+@@ -0,0 +1,13 @@
++import react from "@vitejs/plugin-react";
++import { fileURLToPath, URL } from "node:url";
++import { defineConfig, loadEnv } from "vite";
++
++export default defineConfig(({ mode }) => {
++  const env = loadEnv(mode, process.cwd(), "");
++  return {
++    plugins: [react()],
++    resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
++    // changeOrigin: false keeps the Host header, so Django's CSRF check still passes
++    server: { port: 3000, proxy: { "/api": { target: env.BACKEND_URL || "http://127.0.0.1:8000", changeOrigin: false } } },
++  };
++});
+diff --git a/mak-finance-hub/docs/DOCUMENTATION.md b/mak-finance-hub/docs/DOCUMENTATION.md
+new file mode 100644
+index 0000000..970ba26
+--- /dev/null
++++ b/mak-finance-hub/docs/DOCUMENTATION.md
+@@ -0,0 +1,169 @@
++# Mak Finance Hub: project documentation
++
++Status: in development. Not ready for real money or real customer data.
++
++## 1. Business function
++
++The internal finance module for Mak-Online's home-cooked food delivery business. It answers one question: **where does every ringgit a customer pays go?**
++
++| Term | Formula |
++|---|---|
++| Customer pays | food + platform fee + delivery fee |
++| Commission | food × commission rate (default 10%) |
++| Partner share | food − commission |
++| TNG fee (MDR) | total × MDR rate (default 1.2%) |
++| Delivery margin | delivery fee − Lalamove cost |
++| Platform net | commission + platform fee + delivery margin − MDR |
++
++```mermaid
++flowchart LR
++  A[Record order] --> B[Import TNG and Lalamove statements]
++  B --> C[Reconcile]
++  C --> D[Prepare partner payout]
++  D --> E[Boss approves]
++  E --> F[Release]
++```
++
++This is the intended flow. The approval step has no API yet (see Scope).
++
++| Role | Main access |
++|---|---|
++| Superadmin (boss) | Everything, including profit and approvals |
++| Finance staff | Daily operations; no profit figures, approvals or payout release |
++| Auditor | Read transactions, ledger and audit log; export |
++| IT admin | Technical setup only; no financial data |
++| Sales manager, sales rep, partner | Own or team commission and statements (planned screens) |
++
++## 2. Scope
++
++| Area | State |
++|---|---|
++| Dashboard, orders, expenses, partner payables | Screens and API |
++| TNG and Lalamove reconciliation | Screens and API |
++| Payout batches (create, submit, release) | API |
++| Approvals | Service logic only, **no API or screen**, so submitted items cannot be approved through the app |
++| Ledger | Models and service, **not yet called** by orders, expenses or payouts |
++| Refunds, commission, audit log viewer, users, settings, reports screen | Partly modelled or planned |
++| Login screen | Not built in the React client (login API exists) |
++
++**Out of scope for now:** live payment gateway integration, sending bank transfers, CRM and ITSM modules, mobile app, machine-learning matching.
++
++## 3. Tech stack
++
++| Layer | Technology |
++|---|---|
++| Frontend | React 19, TypeScript, Vite, React Router, Tailwind CSS 3 |
++| Backend | Python, Django 5.2, Django REST Framework 3.15 |
++| Database | PostgreSQL 17 |
++| Auth | Django sessions, CSRF tokens, role capabilities |
++| Encryption | `cryptography` (Fernet), off by default in development |
++| Background jobs | Celery and Redis (configured) |
++| Serving | Vite dev server; Gunicorn listed for production |
++| Testing | Framework-free domain tests (`run_pure_tests.py`); pytest listed |
++| Tooling | Git, npm, pip, Docker Compose (optional), Black, Ruff |
++
++## 4. Architecture
++
++```mermaid
++flowchart TD
++  UI[React client] -->|/api/v1| V[API views]
++  V --> S[Services: permission, transaction, audit]
++  S --> D[Domain: pure Python rules]
++  S --> R[Repositories and ORM]
++  R --> DB[(PostgreSQL)]
++```
++
++Some services still query the ORM directly rather than going through a repository.
++
++## 5. Data structures, algorithms and OOP
++
++| Structure | Where it is used | Why |
++|---|---|---|
++| Hash map | Matching statement rows by order reference; grouping payouts by partner | Average O(1) lookup |
++| Set | Role capabilities; missing account codes | Unique values, fast membership |
++| List | Statement rows, results | Ordered processing |
++| Registry (dictionary) | Reconciliation providers, approval outcome handlers | Add a type without editing the engine |
++| B-tree index | Database lookups by date, status, reference | Avoids full table scans |
++
++**Algorithms.** Matching is grouped by reference, so it is about O(n + m) for n orders and m rows. Many rows sharing one reference make it slower, because each is removed from the front of a list. Payables are grouped in O(n), then sorted by amount in O(p log p) for p partners.
++
++| Principle or pattern | Example |
++|---|---|
++| Single responsibility | Views handle HTTP, services coordinate, domain calculates |
++| Open/closed | A new provider is a parser, a rule and one registration |
++| Liskov substitution | `TngRule` and `LalamoveRule` both work as a `ProviderRule` |
++| Interface segregation | `FieldCipher` has only `encrypt` and `decrypt` |
++| Dependency inversion | The engine depends on `ProviderRule`; `LedgerService` accepts injected repositories |
++| Inheritance | `BaseService`, `BaseRepository`, `AppendOnlyModel` |
++| Strategy | `MatchingStrategy` and `MatchingPipeline` |
++
++## 6. Database plan
++
++```mermaid
++erDiagram
++  USER ||--o{ MODULE_ROLE : has
++  USER ||--o{ AUDIT_LOG : performs
++  PARTNER ||--o{ PARTNER_BANK_ACCOUNT : has
++  PARTNER ||--o{ ORDER_SNAPSHOT : receives
++  ORDER_SNAPSHOT ||--|| ORDER_LIFECYCLE : tracks
++  STATEMENT_IMPORT ||--o{ STATEMENT_ENTRY : contains
++  ORDER_SNAPSHOT |o--o{ STATEMENT_ENTRY : matches
++  PAYOUT_BATCH ||--o{ PAYOUT_LINE : contains
++  PAYOUT_LINE }o--o{ ORDER_SNAPSHOT : pays
++  APPROVAL_REQUEST |o--o{ PAYOUT_BATCH : approves
++  APPROVAL_REQUEST |o--o{ EXPENSE : approves
++  ORDER_SNAPSHOT ||--o{ REFUND_REQUEST : has
++  PERIOD ||--o{ JOURNAL_ENTRY : groups
++  JOURNAL_ENTRY ||--o{ JOURNAL_LINE : has
++  ACCOUNT ||--o{ JOURNAL_LINE : posts
++```
++
++**Rules:** UUID primary keys, `NUMERIC(14,2)` money, unique references, and no updates to order snapshots, ledger or audit rows. Currency is assumed to be MYR; there is no currency column.
++
++**Next steps**
++1. Generate and commit migrations.
++2. Run `db/post_migrate/lock_ledger_tables.sql`, and again after adding tables.
++3. Seed the chart of accounts and connect the ledger to money events.
++4. Stop one order being in two active payout batches.
++5. Set up daily encrypted backups and test a restore.
++
++## 7. Risk assessment and management
++
++These come from reading the code; they have not been reproduced against a running database.
++
++| Risk | Likelihood | Impact | Action | Priority |
++|---|---|---|---|---|
++| Double payment: unpaid orders can enter several batches, and release does not recheck them | High | High | Lock and reserve orders at batch creation; recheck at release | 1 |
++| Bank details change after a batch is built, and release does not recheck | Medium | High | Recheck verification and hold at release | 1 |
++| Ledger not connected, so books cannot be verified | High | High | Post balanced entries in the same transaction | 1 |
++| Sensitive fields stored as plain text in development | Medium | High | Use only fake data; enable Fernet before real data | 1 |
++| Approvals cannot be completed | High | Medium | Build the approvals API and screen | 2 |
++| Same statement rows imported from a different file (only the file hash is checked) | Medium | Medium | Also check provider transaction ID | 2 |
++| Two users get the same order or batch reference | Low | Medium | Use a database sequence | 3 |
++| Little testing of services, API and UI | High | Medium | Add integration tests, starting with payouts | 2 |
++
++Review this table before each release. Priority 1 items block go-live.
++
++## 8. Security plan
++
++**In place**
++- Login required by default, with role capability checks
++- CSRF protection on signed-in requests; login limited to 10 attempts per minute
++- 12-character minimum passwords
++- Maker-checker rule in the approval service
++- Audit records for key actions and service-level permission denials
++- Production settings require a secret key and encryption, and enforce HTTPS, secure cookies and HSTS
++- Separate database users; ledger, audit and snapshot locks once the SQL script is run
++
++**Before go-live**
++1. Fix all priority 1 risks.
++2. Keep secrets in a secrets manager and replace every `change-me` and default database password.
++3. Add MFA for the boss and finance staff.
++4. Protect the login request against CSRF, and audit logins and failures.
++5. Record IP addresses in the audit log (the field exists but services do not fill it).
++6. Limit `mak_readonly` so it cannot read password hashes or bank fields.
++7. Restrict `/admin/` by network, and add a Content Security Policy.
++8. Scan dependencies (`npm audit`, `pip-audit`).
++9. Set retention rules for personal data under Malaysia's PDPA, with legal advice.
++
++**If something goes wrong:** disable affected accounts, stop payout releases, rotate keys, keep the logs, work out what was affected, notify those required, then restore and review.
+diff --git a/mak-finance-hub/frontend/.env.local.example b/mak-finance-hub/frontend/.env.local.example
+deleted file mode 100644
+index 42390cc..0000000
+--- a/mak-finance-hub/frontend/.env.local.example
++++ /dev/null
+@@ -1,4 +0,0 @@
+-# Copy to .env.local
+-BACKEND_URL=http://127.0.0.1:8000
+-# 1 = run the UI on the generated demo data without the backend (design review)
+-NEXT_PUBLIC_USE_MOCK=1
+diff --git a/mak-finance-hub/frontend/next-env.d.ts b/mak-finance-hub/frontend/next-env.d.ts
+deleted file mode 100644
+index 830fb59..0000000
+--- a/mak-finance-hub/frontend/next-env.d.ts
++++ /dev/null
+@@ -1,6 +0,0 @@
+-/// <reference types="next" />
+-/// <reference types="next/image-types/global" />
+-/// <reference path="./.next/types/routes.d.ts" />
+-
+-// NOTE: This file should not be edited
+-// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+diff --git a/mak-finance-hub/frontend/next.config.mjs b/mak-finance-hub/frontend/next.config.mjs
+deleted file mode 100644
+index 5403459..0000000
+--- a/mak-finance-hub/frontend/next.config.mjs
++++ /dev/null
+@@ -1,9 +0,0 @@
+-/** The browser only talks to Next; Next forwards /api/* to Django. Same origin = no CORS, cookies and CSRF just work. */
+-const backend = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+-
+-export default {
+-  reactStrictMode: true,
+-  async rewrites() {
+-    return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
+-  },
+-};
+diff --git a/mak-finance-hub/frontend/package.json b/mak-finance-hub/frontend/package.json
+deleted file mode 100644
+index faee950..0000000
+--- a/mak-finance-hub/frontend/package.json
++++ /dev/null
+@@ -1,26 +0,0 @@
+-{
+-  "name": "mak-finance-hub-frontend",
+-  "private": true,
+-  "scripts": {
+-    "dev": "next dev",
+-    "build": "next build",
+-    "start": "next start",
+-    "typecheck": "tsc --noEmit",
+-    "export-roles": "python ../backend/scripts/export_roles.py",
+-    "export-mock": "python ../backend/scripts/export_mock_data.py"
+-  },
+-  "dependencies": {
+-    "next": "^15.1.0",
+-    "react": "^19.0.0",
+-    "react-dom": "^19.0.0"
+-  },
+-  "devDependencies": {
+-    "@types/node": "^22.0.0",
+-    "@types/react": "^19.0.0",
+-    "@types/react-dom": "^19.0.0",
+-    "autoprefixer": "^10.4.20",
+-    "postcss": "^8.4.49",
+-    "tailwindcss": "^3.4.17",
+-    "typescript": "^5.6.0"
+-  }
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/delivery/lalamove/page.tsx b/mak-finance-hub/frontend/src/app/finance/delivery/lalamove/page.tsx
+deleted file mode 100644
+index 0e848b3..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/delivery/lalamove/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { ReconciliationWorkbench } from "@/modules/finance/components/ReconciliationWorkbench";
+-
+-export default function Page() {
+-  return <ReconciliationWorkbench provider="lalamove" />;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/expenses/page.tsx b/mak-finance-hub/frontend/src/app/finance/expenses/page.tsx
+deleted file mode 100644
+index 5410918..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/expenses/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { ExpensesPage } from "@/modules/finance/components/ExpensesPage";
+-
+-export default function Page() {
+-  return <ExpensesPage />;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/layout.tsx b/mak-finance-hub/frontend/src/app/finance/layout.tsx
+deleted file mode 100644
+index bde2c8b..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/layout.tsx
++++ /dev/null
+@@ -1,8 +0,0 @@
+-"use client";
+-import { ModuleShell } from "@/shared/layout/ModuleShell";
+-import { SessionProvider } from "@/shared/auth/SessionProvider";
+-import { financeNav } from "@/modules/finance/definition";
+-
+-export default function FinanceLayout({ children }: { children: React.ReactNode }) {
+-  return <SessionProvider><ModuleShell title="Mak Finance Hub" nav={financeNav}>{children}</ModuleShell></SessionProvider>;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/orders/page.tsx b/mak-finance-hub/frontend/src/app/finance/orders/page.tsx
+deleted file mode 100644
+index 47239b0..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/orders/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { OrdersPage } from "@/modules/finance/components/OrdersPage";
+-
+-export default function Page() {
+-  return <OrdersPage />;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/page.tsx b/mak-finance-hub/frontend/src/app/finance/page.tsx
+deleted file mode 100644
+index 7661a96..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { Dashboard } from "@/modules/finance/components/Dashboard";
+-
+-export default function Page() {
+-  return <Dashboard />;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/payouts/partners/page.tsx b/mak-finance-hub/frontend/src/app/finance/payouts/partners/page.tsx
+deleted file mode 100644
+index 2caec05..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/payouts/partners/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { PartnerPayables } from "@/modules/finance/components/PartnerPayables";
+-
+-export default function Page() {
+-  return <PartnerPayables />;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/finance/settlements/tng/page.tsx b/mak-finance-hub/frontend/src/app/finance/settlements/tng/page.tsx
+deleted file mode 100644
+index bdeacc5..0000000
+--- a/mak-finance-hub/frontend/src/app/finance/settlements/tng/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { ReconciliationWorkbench } from "@/modules/finance/components/ReconciliationWorkbench";
+-
+-export default function Page() {
+-  return <ReconciliationWorkbench provider="tng" />;
+-}
+diff --git a/mak-finance-hub/frontend/src/app/layout.tsx b/mak-finance-hub/frontend/src/app/layout.tsx
+deleted file mode 100644
+index c648be7..0000000
+--- a/mak-finance-hub/frontend/src/app/layout.tsx
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import type { Metadata } from "next";
+-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+-import "./globals.css";
+-
+-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+-
+-export const metadata: Metadata = { title: "Mak Finance Hub" };
+-
+-export default function RootLayout({ children }: { children: React.ReactNode }) {
+-  return (
+-    <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
+-      <body className="font-sans">{children}</body>
+-    </html>
+-  );
+-}
+diff --git a/mak-finance-hub/frontend/src/app/page.tsx b/mak-finance-hub/frontend/src/app/page.tsx
+deleted file mode 100644
+index 3019a8e..0000000
+--- a/mak-finance-hub/frontend/src/app/page.tsx
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { redirect } from "next/navigation";
+-
+-export default function Home() {
+-  redirect("/finance");
+-}
+diff --git a/mak-finance-hub/frontend/tsconfig.json b/mak-finance-hub/frontend/tsconfig.json
+deleted file mode 100644
+index ee1d489..0000000
+--- a/mak-finance-hub/frontend/tsconfig.json
++++ /dev/null
+@@ -1,10 +0,0 @@
+-{
+-  "compilerOptions": {
+-    "target": "ES2020", "lib": ["dom", "dom.iterable", "esnext"], "allowJs": false, "skipLibCheck": true,
+-    "strict": true, "noEmit": true, "esModuleInterop": true, "module": "esnext", "moduleResolution": "bundler",
+-    "resolveJsonModule": true, "isolatedModules": true, "jsx": "preserve", "incremental": true,
+-    "plugins": [{ "name": "next" }], "paths": { "@/*": ["./src/*"] }
+-  },
+-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+-  "exclude": ["node_modules"]
+-}
+diff --git a/mak-finance-hub/backend/apps/__init__.py b/mak-finance-hub/server/apps/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/__init__.py
+rename to mak-finance-hub/server/apps/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/__init__.py b/mak-finance-hub/server/apps/finance/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/__init__.py
+rename to mak-finance-hub/server/apps/finance/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/__init__.py b/mak-finance-hub/server/apps/finance/approvals/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/__init__.py
+rename to mak-finance-hub/server/apps/finance/approvals/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/apps.py b/mak-finance-hub/server/apps/finance/approvals/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/apps.py
+rename to mak-finance-hub/server/apps/finance/approvals/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/domain.py b/mak-finance-hub/server/apps/finance/approvals/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/domain.py
+rename to mak-finance-hub/server/apps/finance/approvals/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/enums.py b/mak-finance-hub/server/apps/finance/approvals/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/enums.py
+rename to mak-finance-hub/server/apps/finance/approvals/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/handlers.py b/mak-finance-hub/server/apps/finance/approvals/handlers.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/handlers.py
+rename to mak-finance-hub/server/apps/finance/approvals/handlers.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/migrations/__init__.py b/mak-finance-hub/server/apps/finance/approvals/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/approvals/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/models.py b/mak-finance-hub/server/apps/finance/approvals/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/models.py
+rename to mak-finance-hub/server/apps/finance/approvals/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/services.py b/mak-finance-hub/server/apps/finance/approvals/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/services.py
+rename to mak-finance-hub/server/apps/finance/approvals/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/tests/__init__.py b/mak-finance-hub/server/apps/finance/approvals/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/approvals/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/approvals/tests/test_domain.py b/mak-finance-hub/server/apps/finance/approvals/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/approvals/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/approvals/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/__init__.py b/mak-finance-hub/server/apps/finance/commission/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/__init__.py
+rename to mak-finance-hub/server/apps/finance/commission/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/apps.py b/mak-finance-hub/server/apps/finance/commission/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/apps.py
+rename to mak-finance-hub/server/apps/finance/commission/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/domain.py b/mak-finance-hub/server/apps/finance/commission/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/domain.py
+rename to mak-finance-hub/server/apps/finance/commission/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/enums.py b/mak-finance-hub/server/apps/finance/commission/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/enums.py
+rename to mak-finance-hub/server/apps/finance/commission/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/migrations/__init__.py b/mak-finance-hub/server/apps/finance/commission/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/commission/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/models.py b/mak-finance-hub/server/apps/finance/commission/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/models.py
+rename to mak-finance-hub/server/apps/finance/commission/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/tests/__init__.py b/mak-finance-hub/server/apps/finance/commission/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/commission/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/commission/tests/test_domain.py b/mak-finance-hub/server/apps/finance/commission/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/commission/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/commission/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/__init__.py b/mak-finance-hub/server/apps/finance/expenses/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/__init__.py
+rename to mak-finance-hub/server/apps/finance/expenses/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/api/__init__.py b/mak-finance-hub/server/apps/finance/expenses/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/api/__init__.py
+rename to mak-finance-hub/server/apps/finance/expenses/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/api/urls.py b/mak-finance-hub/server/apps/finance/expenses/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/api/urls.py
+rename to mak-finance-hub/server/apps/finance/expenses/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/api/views.py b/mak-finance-hub/server/apps/finance/expenses/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/api/views.py
+rename to mak-finance-hub/server/apps/finance/expenses/api/views.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/apps.py b/mak-finance-hub/server/apps/finance/expenses/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/apps.py
+rename to mak-finance-hub/server/apps/finance/expenses/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/domain.py b/mak-finance-hub/server/apps/finance/expenses/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/domain.py
+rename to mak-finance-hub/server/apps/finance/expenses/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/enums.py b/mak-finance-hub/server/apps/finance/expenses/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/enums.py
+rename to mak-finance-hub/server/apps/finance/expenses/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/migrations/__init__.py b/mak-finance-hub/server/apps/finance/expenses/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/expenses/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/models.py b/mak-finance-hub/server/apps/finance/expenses/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/models.py
+rename to mak-finance-hub/server/apps/finance/expenses/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/repositories.py b/mak-finance-hub/server/apps/finance/expenses/repositories.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/repositories.py
+rename to mak-finance-hub/server/apps/finance/expenses/repositories.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/services.py b/mak-finance-hub/server/apps/finance/expenses/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/services.py
+rename to mak-finance-hub/server/apps/finance/expenses/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/tests/__init__.py b/mak-finance-hub/server/apps/finance/expenses/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/expenses/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/expenses/tests/test_domain.py b/mak-finance-hub/server/apps/finance/expenses/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/expenses/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/expenses/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/__init__.py b/mak-finance-hub/server/apps/finance/hub/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/__init__.py
+rename to mak-finance-hub/server/apps/finance/hub/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/access.py b/mak-finance-hub/server/apps/finance/hub/access.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/access.py
+rename to mak-finance-hub/server/apps/finance/hub/access.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/apps.py b/mak-finance-hub/server/apps/finance/hub/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/apps.py
+rename to mak-finance-hub/server/apps/finance/hub/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/base.py b/mak-finance-hub/server/apps/finance/hub/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/base.py
+rename to mak-finance-hub/server/apps/finance/hub/base.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/fixtures_demo.py b/mak-finance-hub/server/apps/finance/hub/fixtures_demo.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/fixtures_demo.py
+rename to mak-finance-hub/server/apps/finance/hub/fixtures_demo.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/tests/__init__.py b/mak-finance-hub/server/apps/finance/hub/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/hub/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/tests/test_access.py b/mak-finance-hub/server/apps/finance/hub/tests/test_access.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/tests/test_access.py
+rename to mak-finance-hub/server/apps/finance/hub/tests/test_access.py
+diff --git a/mak-finance-hub/backend/apps/finance/hub/urls.py b/mak-finance-hub/server/apps/finance/hub/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/hub/urls.py
+rename to mak-finance-hub/server/apps/finance/hub/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/__init__.py b/mak-finance-hub/server/apps/finance/ledger/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/__init__.py
+rename to mak-finance-hub/server/apps/finance/ledger/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/apps.py b/mak-finance-hub/server/apps/finance/ledger/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/apps.py
+rename to mak-finance-hub/server/apps/finance/ledger/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/domain.py b/mak-finance-hub/server/apps/finance/ledger/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/domain.py
+rename to mak-finance-hub/server/apps/finance/ledger/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/enums.py b/mak-finance-hub/server/apps/finance/ledger/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/enums.py
+rename to mak-finance-hub/server/apps/finance/ledger/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/migrations/__init__.py b/mak-finance-hub/server/apps/finance/ledger/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/ledger/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/models.py b/mak-finance-hub/server/apps/finance/ledger/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/models.py
+rename to mak-finance-hub/server/apps/finance/ledger/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/repositories.py b/mak-finance-hub/server/apps/finance/ledger/repositories.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/repositories.py
+rename to mak-finance-hub/server/apps/finance/ledger/repositories.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/services.py b/mak-finance-hub/server/apps/finance/ledger/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/services.py
+rename to mak-finance-hub/server/apps/finance/ledger/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/tests/__init__.py b/mak-finance-hub/server/apps/finance/ledger/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/ledger/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/ledger/tests/test_domain.py b/mak-finance-hub/server/apps/finance/ledger/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/ledger/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/ledger/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/__init__.py b/mak-finance-hub/server/apps/finance/orders/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/__init__.py
+rename to mak-finance-hub/server/apps/finance/orders/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/api/__init__.py b/mak-finance-hub/server/apps/finance/orders/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/api/__init__.py
+rename to mak-finance-hub/server/apps/finance/orders/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/api/urls.py b/mak-finance-hub/server/apps/finance/orders/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/api/urls.py
+rename to mak-finance-hub/server/apps/finance/orders/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/api/views.py b/mak-finance-hub/server/apps/finance/orders/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/api/views.py
+rename to mak-finance-hub/server/apps/finance/orders/api/views.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/apps.py b/mak-finance-hub/server/apps/finance/orders/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/apps.py
+rename to mak-finance-hub/server/apps/finance/orders/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/domain.py b/mak-finance-hub/server/apps/finance/orders/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/domain.py
+rename to mak-finance-hub/server/apps/finance/orders/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/enums.py b/mak-finance-hub/server/apps/finance/orders/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/enums.py
+rename to mak-finance-hub/server/apps/finance/orders/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/migrations/__init__.py b/mak-finance-hub/server/apps/finance/orders/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/orders/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/models.py b/mak-finance-hub/server/apps/finance/orders/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/models.py
+rename to mak-finance-hub/server/apps/finance/orders/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/presenters.py b/mak-finance-hub/server/apps/finance/orders/presenters.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/presenters.py
+rename to mak-finance-hub/server/apps/finance/orders/presenters.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/repositories.py b/mak-finance-hub/server/apps/finance/orders/repositories.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/repositories.py
+rename to mak-finance-hub/server/apps/finance/orders/repositories.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/services.py b/mak-finance-hub/server/apps/finance/orders/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/services.py
+rename to mak-finance-hub/server/apps/finance/orders/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/tests/__init__.py b/mak-finance-hub/server/apps/finance/orders/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/orders/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/orders/tests/test_domain.py b/mak-finance-hub/server/apps/finance/orders/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/orders/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/orders/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/__init__.py b/mak-finance-hub/server/apps/finance/partners/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/__init__.py
+rename to mak-finance-hub/server/apps/finance/partners/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/api/__init__.py b/mak-finance-hub/server/apps/finance/partners/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/api/__init__.py
+rename to mak-finance-hub/server/apps/finance/partners/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/api/urls.py b/mak-finance-hub/server/apps/finance/partners/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/api/urls.py
+rename to mak-finance-hub/server/apps/finance/partners/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/api/views.py b/mak-finance-hub/server/apps/finance/partners/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/api/views.py
+rename to mak-finance-hub/server/apps/finance/partners/api/views.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/apps.py b/mak-finance-hub/server/apps/finance/partners/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/apps.py
+rename to mak-finance-hub/server/apps/finance/partners/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/enums.py b/mak-finance-hub/server/apps/finance/partners/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/enums.py
+rename to mak-finance-hub/server/apps/finance/partners/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/migrations/__init__.py b/mak-finance-hub/server/apps/finance/partners/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/partners/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/models.py b/mak-finance-hub/server/apps/finance/partners/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/models.py
+rename to mak-finance-hub/server/apps/finance/partners/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/services.py b/mak-finance-hub/server/apps/finance/partners/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/services.py
+rename to mak-finance-hub/server/apps/finance/partners/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/partners/tests/__init__.py b/mak-finance-hub/server/apps/finance/partners/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/partners/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/partners/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/__init__.py b/mak-finance-hub/server/apps/finance/payments/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/__init__.py
+rename to mak-finance-hub/server/apps/finance/payments/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/apps.py b/mak-finance-hub/server/apps/finance/payments/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/apps.py
+rename to mak-finance-hub/server/apps/finance/payments/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/gateways/__init__.py b/mak-finance-hub/server/apps/finance/payments/gateways/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/gateways/__init__.py
+rename to mak-finance-hub/server/apps/finance/payments/gateways/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/gateways/base.py b/mak-finance-hub/server/apps/finance/payments/gateways/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/gateways/base.py
+rename to mak-finance-hub/server/apps/finance/payments/gateways/base.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/gateways/registry.py b/mak-finance-hub/server/apps/finance/payments/gateways/registry.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/gateways/registry.py
+rename to mak-finance-hub/server/apps/finance/payments/gateways/registry.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/gateways/tng.py b/mak-finance-hub/server/apps/finance/payments/gateways/tng.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/gateways/tng.py
+rename to mak-finance-hub/server/apps/finance/payments/gateways/tng.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/migrations/__init__.py b/mak-finance-hub/server/apps/finance/payments/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/payments/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/models.py b/mak-finance-hub/server/apps/finance/payments/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/models.py
+rename to mak-finance-hub/server/apps/finance/payments/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/payments/tests/__init__.py b/mak-finance-hub/server/apps/finance/payments/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payments/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/payments/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/__init__.py b/mak-finance-hub/server/apps/finance/payouts/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/__init__.py
+rename to mak-finance-hub/server/apps/finance/payouts/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/api/__init__.py b/mak-finance-hub/server/apps/finance/payouts/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/api/__init__.py
+rename to mak-finance-hub/server/apps/finance/payouts/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/api/urls.py b/mak-finance-hub/server/apps/finance/payouts/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/api/urls.py
+rename to mak-finance-hub/server/apps/finance/payouts/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/api/views.py b/mak-finance-hub/server/apps/finance/payouts/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/api/views.py
+rename to mak-finance-hub/server/apps/finance/payouts/api/views.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/apps.py b/mak-finance-hub/server/apps/finance/payouts/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/apps.py
+rename to mak-finance-hub/server/apps/finance/payouts/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/domain.py b/mak-finance-hub/server/apps/finance/payouts/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/domain.py
+rename to mak-finance-hub/server/apps/finance/payouts/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/enums.py b/mak-finance-hub/server/apps/finance/payouts/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/enums.py
+rename to mak-finance-hub/server/apps/finance/payouts/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/exporters/__init__.py b/mak-finance-hub/server/apps/finance/payouts/exporters/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/exporters/__init__.py
+rename to mak-finance-hub/server/apps/finance/payouts/exporters/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/exporters/base.py b/mak-finance-hub/server/apps/finance/payouts/exporters/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/exporters/base.py
+rename to mak-finance-hub/server/apps/finance/payouts/exporters/base.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/exporters/generic_csv.py b/mak-finance-hub/server/apps/finance/payouts/exporters/generic_csv.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/exporters/generic_csv.py
+rename to mak-finance-hub/server/apps/finance/payouts/exporters/generic_csv.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/migrations/__init__.py b/mak-finance-hub/server/apps/finance/payouts/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/payouts/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/models.py b/mak-finance-hub/server/apps/finance/payouts/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/models.py
+rename to mak-finance-hub/server/apps/finance/payouts/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/services.py b/mak-finance-hub/server/apps/finance/payouts/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/services.py
+rename to mak-finance-hub/server/apps/finance/payouts/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/tests/__init__.py b/mak-finance-hub/server/apps/finance/payouts/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/payouts/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/payouts/tests/test_domain.py b/mak-finance-hub/server/apps/finance/payouts/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/payouts/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/payouts/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/__init__.py b/mak-finance-hub/server/apps/finance/reconciliation/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/__init__.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/api/__init__.py b/mak-finance-hub/server/apps/finance/reconciliation/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/api/__init__.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/api/urls.py b/mak-finance-hub/server/apps/finance/reconciliation/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/api/urls.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/api/views.py b/mak-finance-hub/server/apps/finance/reconciliation/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/api/views.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/api/views.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/apps.py b/mak-finance-hub/server/apps/finance/reconciliation/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/apps.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/domain.py b/mak-finance-hub/server/apps/finance/reconciliation/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/domain.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/enums.py b/mak-finance-hub/server/apps/finance/reconciliation/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/enums.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/matching/__init__.py b/mak-finance-hub/server/apps/finance/reconciliation/matching/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/matching/__init__.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/matching/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/matching/base.py b/mak-finance-hub/server/apps/finance/reconciliation/matching/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/matching/base.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/matching/base.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/matching/exact.py b/mak-finance-hub/server/apps/finance/reconciliation/matching/exact.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/matching/exact.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/matching/exact.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/matching/pipeline.py b/mak-finance-hub/server/apps/finance/reconciliation/matching/pipeline.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/matching/pipeline.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/matching/pipeline.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/migrations/__init__.py b/mak-finance-hub/server/apps/finance/reconciliation/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/models.py b/mak-finance-hub/server/apps/finance/reconciliation/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/models.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/presenters.py b/mak-finance-hub/server/apps/finance/reconciliation/presenters.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/presenters.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/presenters.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/providers.py b/mak-finance-hub/server/apps/finance/reconciliation/providers.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/providers.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/providers.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/services.py b/mak-finance-hub/server/apps/finance/reconciliation/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/services.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/statements/__init__.py b/mak-finance-hub/server/apps/finance/reconciliation/statements/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/statements/__init__.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/statements/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/statements/base.py b/mak-finance-hub/server/apps/finance/reconciliation/statements/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/statements/base.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/statements/base.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/statements/lalamove.py b/mak-finance-hub/server/apps/finance/reconciliation/statements/lalamove.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/statements/lalamove.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/statements/lalamove.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/statements/tng.py b/mak-finance-hub/server/apps/finance/reconciliation/statements/tng.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/statements/tng.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/statements/tng.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/tests/__init__.py b/mak-finance-hub/server/apps/finance/reconciliation/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/tests/test_engine.py b/mak-finance-hub/server/apps/finance/reconciliation/tests/test_engine.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/tests/test_engine.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/tests/test_engine.py
+diff --git a/mak-finance-hub/backend/apps/finance/reconciliation/tests/test_matching.py b/mak-finance-hub/server/apps/finance/reconciliation/tests/test_matching.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reconciliation/tests/test_matching.py
+rename to mak-finance-hub/server/apps/finance/reconciliation/tests/test_matching.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/__init__.py b/mak-finance-hub/server/apps/finance/refunds/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/__init__.py
+rename to mak-finance-hub/server/apps/finance/refunds/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/apps.py b/mak-finance-hub/server/apps/finance/refunds/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/apps.py
+rename to mak-finance-hub/server/apps/finance/refunds/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/domain.py b/mak-finance-hub/server/apps/finance/refunds/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/domain.py
+rename to mak-finance-hub/server/apps/finance/refunds/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/enums.py b/mak-finance-hub/server/apps/finance/refunds/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/enums.py
+rename to mak-finance-hub/server/apps/finance/refunds/enums.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/migrations/__init__.py b/mak-finance-hub/server/apps/finance/refunds/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/refunds/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/models.py b/mak-finance-hub/server/apps/finance/refunds/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/models.py
+rename to mak-finance-hub/server/apps/finance/refunds/models.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/services.py b/mak-finance-hub/server/apps/finance/refunds/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/services.py
+rename to mak-finance-hub/server/apps/finance/refunds/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/tests/__init__.py b/mak-finance-hub/server/apps/finance/refunds/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/refunds/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/refunds/tests/test_domain.py b/mak-finance-hub/server/apps/finance/refunds/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/refunds/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/refunds/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/__init__.py b/mak-finance-hub/server/apps/finance/reports/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/__init__.py
+rename to mak-finance-hub/server/apps/finance/reports/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/api/__init__.py b/mak-finance-hub/server/apps/finance/reports/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/api/__init__.py
+rename to mak-finance-hub/server/apps/finance/reports/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/api/urls.py b/mak-finance-hub/server/apps/finance/reports/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/api/urls.py
+rename to mak-finance-hub/server/apps/finance/reports/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/api/views.py b/mak-finance-hub/server/apps/finance/reports/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/api/views.py
+rename to mak-finance-hub/server/apps/finance/reports/api/views.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/apps.py b/mak-finance-hub/server/apps/finance/reports/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/apps.py
+rename to mak-finance-hub/server/apps/finance/reports/apps.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/domain.py b/mak-finance-hub/server/apps/finance/reports/domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/domain.py
+rename to mak-finance-hub/server/apps/finance/reports/domain.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/migrations/__init__.py b/mak-finance-hub/server/apps/finance/reports/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/migrations/__init__.py
+rename to mak-finance-hub/server/apps/finance/reports/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/services.py b/mak-finance-hub/server/apps/finance/reports/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/services.py
+rename to mak-finance-hub/server/apps/finance/reports/services.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/tests/__init__.py b/mak-finance-hub/server/apps/finance/reports/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/tests/__init__.py
+rename to mak-finance-hub/server/apps/finance/reports/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/finance/reports/tests/test_domain.py b/mak-finance-hub/server/apps/finance/reports/tests/test_domain.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/finance/reports/tests/test_domain.py
+rename to mak-finance-hub/server/apps/finance/reports/tests/test_domain.py
+diff --git a/mak-finance-hub/backend/apps/platform/__init__.py b/mak-finance-hub/server/apps/platform/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/__init__.py
+rename to mak-finance-hub/server/apps/platform/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/__init__.py b/mak-finance-hub/server/apps/platform/accounts/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/__init__.py
+rename to mak-finance-hub/server/apps/platform/accounts/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/api/__init__.py b/mak-finance-hub/server/apps/platform/accounts/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/api/__init__.py
+rename to mak-finance-hub/server/apps/platform/accounts/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/api/urls.py b/mak-finance-hub/server/apps/platform/accounts/api/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/api/urls.py
+rename to mak-finance-hub/server/apps/platform/accounts/api/urls.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/api/views.py b/mak-finance-hub/server/apps/platform/accounts/api/views.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/api/views.py
+rename to mak-finance-hub/server/apps/platform/accounts/api/views.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/apps.py b/mak-finance-hub/server/apps/platform/accounts/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/apps.py
+rename to mak-finance-hub/server/apps/platform/accounts/apps.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/migrations/__init__.py b/mak-finance-hub/server/apps/platform/accounts/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/migrations/__init__.py
+rename to mak-finance-hub/server/apps/platform/accounts/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/models.py b/mak-finance-hub/server/apps/platform/accounts/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/models.py
+rename to mak-finance-hub/server/apps/platform/accounts/models.py
+diff --git a/mak-finance-hub/backend/apps/platform/accounts/tests/__init__.py b/mak-finance-hub/server/apps/platform/accounts/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/accounts/tests/__init__.py
+rename to mak-finance-hub/server/apps/platform/accounts/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/audit/__init__.py b/mak-finance-hub/server/apps/platform/audit/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/audit/__init__.py
+rename to mak-finance-hub/server/apps/platform/audit/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/audit/apps.py b/mak-finance-hub/server/apps/platform/audit/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/audit/apps.py
+rename to mak-finance-hub/server/apps/platform/audit/apps.py
+diff --git a/mak-finance-hub/backend/apps/platform/audit/migrations/__init__.py b/mak-finance-hub/server/apps/platform/audit/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/audit/migrations/__init__.py
+rename to mak-finance-hub/server/apps/platform/audit/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/audit/models.py b/mak-finance-hub/server/apps/platform/audit/models.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/audit/models.py
+rename to mak-finance-hub/server/apps/platform/audit/models.py
+diff --git a/mak-finance-hub/backend/apps/platform/audit/services.py b/mak-finance-hub/server/apps/platform/audit/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/audit/services.py
+rename to mak-finance-hub/server/apps/platform/audit/services.py
+diff --git a/mak-finance-hub/backend/apps/platform/audit/tests/__init__.py b/mak-finance-hub/server/apps/platform/audit/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/audit/tests/__init__.py
+rename to mak-finance-hub/server/apps/platform/audit/tests/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/__init__.py b/mak-finance-hub/server/apps/platform/core/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/__init__.py
+rename to mak-finance-hub/server/apps/platform/core/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/api/__init__.py b/mak-finance-hub/server/apps/platform/core/api/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/api/__init__.py
+rename to mak-finance-hub/server/apps/platform/core/api/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/api/exceptions.py b/mak-finance-hub/server/apps/platform/core/api/exceptions.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/api/exceptions.py
+rename to mak-finance-hub/server/apps/platform/core/api/exceptions.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/api/health.py b/mak-finance-hub/server/apps/platform/core/api/health.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/api/health.py
+rename to mak-finance-hub/server/apps/platform/core/api/health.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/api/permissions.py b/mak-finance-hub/server/apps/platform/core/api/permissions.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/api/permissions.py
+rename to mak-finance-hub/server/apps/platform/core/api/permissions.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/apps.py b/mak-finance-hub/server/apps/platform/core/apps.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/apps.py
+rename to mak-finance-hub/server/apps/platform/core/apps.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/enums.py b/mak-finance-hub/server/apps/platform/core/enums.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/enums.py
+rename to mak-finance-hub/server/apps/platform/core/enums.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/exceptions.py b/mak-finance-hub/server/apps/platform/core/exceptions.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/exceptions.py
+rename to mak-finance-hub/server/apps/platform/core/exceptions.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/migrations/__init__.py b/mak-finance-hub/server/apps/platform/core/migrations/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/migrations/__init__.py
+rename to mak-finance-hub/server/apps/platform/core/migrations/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/models/__init__.py b/mak-finance-hub/server/apps/platform/core/models/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/models/__init__.py
+rename to mak-finance-hub/server/apps/platform/core/models/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/models/base.py b/mak-finance-hub/server/apps/platform/core/models/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/models/base.py
+rename to mak-finance-hub/server/apps/platform/core/models/base.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/models/fields.py b/mak-finance-hub/server/apps/platform/core/models/fields.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/models/fields.py
+rename to mak-finance-hub/server/apps/platform/core/models/fields.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/policies.py b/mak-finance-hub/server/apps/platform/core/policies.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/policies.py
+rename to mak-finance-hub/server/apps/platform/core/policies.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/repositories.py b/mak-finance-hub/server/apps/platform/core/repositories.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/repositories.py
+rename to mak-finance-hub/server/apps/platform/core/repositories.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/security/__init__.py b/mak-finance-hub/server/apps/platform/core/security/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/security/__init__.py
+rename to mak-finance-hub/server/apps/platform/core/security/__init__.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/security/encryption.py b/mak-finance-hub/server/apps/platform/core/security/encryption.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/security/encryption.py
+rename to mak-finance-hub/server/apps/platform/core/security/encryption.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/services.py b/mak-finance-hub/server/apps/platform/core/services.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/services.py
+rename to mak-finance-hub/server/apps/platform/core/services.py
+diff --git a/mak-finance-hub/backend/apps/platform/core/tests/__init__.py b/mak-finance-hub/server/apps/platform/core/tests/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/apps/platform/core/tests/__init__.py
+rename to mak-finance-hub/server/apps/platform/core/tests/__init__.py
+diff --git a/mak-finance-hub/backend/config/__init__.py b/mak-finance-hub/server/config/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/__init__.py
+rename to mak-finance-hub/server/config/__init__.py
+diff --git a/mak-finance-hub/backend/config/asgi.py b/mak-finance-hub/server/config/asgi.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/asgi.py
+rename to mak-finance-hub/server/config/asgi.py
+diff --git a/mak-finance-hub/backend/config/celery.py b/mak-finance-hub/server/config/celery.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/celery.py
+rename to mak-finance-hub/server/config/celery.py
+diff --git a/mak-finance-hub/backend/config/settings/__init__.py b/mak-finance-hub/server/config/settings/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/settings/__init__.py
+rename to mak-finance-hub/server/config/settings/__init__.py
+diff --git a/mak-finance-hub/backend/config/settings/base.py b/mak-finance-hub/server/config/settings/base.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/settings/base.py
+rename to mak-finance-hub/server/config/settings/base.py
+diff --git a/mak-finance-hub/backend/config/settings/dev.py b/mak-finance-hub/server/config/settings/dev.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/settings/dev.py
+rename to mak-finance-hub/server/config/settings/dev.py
+diff --git a/mak-finance-hub/backend/config/settings/prod.py b/mak-finance-hub/server/config/settings/prod.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/settings/prod.py
+rename to mak-finance-hub/server/config/settings/prod.py
+diff --git a/mak-finance-hub/backend/config/urls.py b/mak-finance-hub/server/config/urls.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/urls.py
+rename to mak-finance-hub/server/config/urls.py
+diff --git a/mak-finance-hub/backend/config/wsgi.py b/mak-finance-hub/server/config/wsgi.py
+similarity index 100%
+rename from mak-finance-hub/backend/config/wsgi.py
+rename to mak-finance-hub/server/config/wsgi.py
+diff --git a/mak-finance-hub/backend/manage.py b/mak-finance-hub/server/manage.py
+similarity index 100%
+rename from mak-finance-hub/backend/manage.py
+rename to mak-finance-hub/server/manage.py
+diff --git a/mak-finance-hub/backend/pytest.ini b/mak-finance-hub/server/pytest.ini
+similarity index 100%
+rename from mak-finance-hub/backend/pytest.ini
+rename to mak-finance-hub/server/pytest.ini
+diff --git a/mak-finance-hub/backend/requirements/base.txt b/mak-finance-hub/server/requirements/base.txt
+similarity index 100%
+rename from mak-finance-hub/backend/requirements/base.txt
+rename to mak-finance-hub/server/requirements/base.txt
+diff --git a/mak-finance-hub/backend/requirements/dev.txt b/mak-finance-hub/server/requirements/dev.txt
+similarity index 100%
+rename from mak-finance-hub/backend/requirements/dev.txt
+rename to mak-finance-hub/server/requirements/dev.txt
+diff --git a/mak-finance-hub/backend/run_pure_tests.py b/mak-finance-hub/server/run_pure_tests.py
+similarity index 100%
+rename from mak-finance-hub/backend/run_pure_tests.py
+rename to mak-finance-hub/server/run_pure_tests.py
+diff --git a/mak-finance-hub/backend/scripts/__init__.py b/mak-finance-hub/server/scripts/__init__.py
+similarity index 100%
+rename from mak-finance-hub/backend/scripts/__init__.py
+rename to mak-finance-hub/server/scripts/__init__.py
+diff --git a/mak-finance-hub/backend/scripts/export_mock_data.py b/mak-finance-hub/server/scripts/export_mock_data.py
+similarity index 94%
+rename from mak-finance-hub/backend/scripts/export_mock_data.py
+rename to mak-finance-hub/server/scripts/export_mock_data.py
+index 01119f0..7054386 100644
+--- a/mak-finance-hub/backend/scripts/export_mock_data.py
++++ b/mak-finance-hub/server/scripts/export_mock_data.py
+@@ -1,7 +1,7 @@
+ """
+-Writes frontend/src/modules/finance/mock/mock-data.generated.json.
++Writes client/src/services/mock/mock-data.generated.json.
+ 
+-The frontend can run WITHOUT the backend (NEXT_PUBLIC_USE_MOCK=1) for design review.
++The frontend can run WITHOUT the backend (VITE_USE_MOCK=1) for design review.
+ This file is produced by the SAME pure domain code the API uses, so the demo numbers can never drift.
+ Run:   python scripts/export_mock_data.py          (no database, no Django needed)
+ """
+@@ -24,7 +24,7 @@ from apps.finance.reconciliation.domain import OrderView, ReconciliationEngine,
+ from apps.finance.reconciliation.providers import all_kits  # noqa: E402
+ from apps.finance.reports.domain import summarize, visible_summary  # noqa: E402
+ 
+-OUT = BACKEND.parent / "frontend" / "src" / "modules" / "finance" / "mock" / "mock-data.generated.json"
++OUT = BACKEND.parent / "client" / "src" / "services" / "mock" / "mock-data.generated.json"
+ 
+ 
+ def D(x):
+diff --git a/mak-finance-hub/backend/scripts/export_roles.py b/mak-finance-hub/server/scripts/export_roles.py
+similarity index 79%
+rename from mak-finance-hub/backend/scripts/export_roles.py
+rename to mak-finance-hub/server/scripts/export_roles.py
+index bbf4dcb..86d33ad 100644
+--- a/mak-finance-hub/backend/scripts/export_roles.py
++++ b/mak-finance-hub/server/scripts/export_roles.py
+@@ -1,5 +1,5 @@
+ """
+-Writes frontend/src/shared/auth/roles.generated.json from the backend access rules.
++Writes client/src/context/roles.generated.json from the backend access rules.
+ Run after you change apps/finance/hub/access.py:   python scripts/export_roles.py
+ Pure Python: needs no database and no Django.
+ """
+@@ -12,7 +12,7 @@ sys.path.insert(0, str(BACKEND))
+ 
+ from apps.finance.hub.access import FINANCE_ROLE_CAPABILITIES  # noqa: E402
+ 
+-OUT = BACKEND.parent / "frontend" / "src" / "shared" / "auth" / "roles.generated.json"
++OUT = BACKEND.parent / "client" / "src" / "context" / "roles.generated.json"
+ 
+ 
+ def main():
