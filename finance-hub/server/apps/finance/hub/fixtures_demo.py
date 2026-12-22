@@ -28,10 +28,10 @@ ORDERS = [
 ]
 
 EXPENSES = [
-    {'id': 'OPEX-001', 'date': '2026-10-01', 'category': 'MARKETING_ADS', 'title': 'Meta & Instagram Ads (Klang Valley Foodie campaign)', 'amount': 45, 'recurring': True, 'method': 'Corporate Credit Card'},
-    {'id': 'OPEX-002', 'date': '2026-10-01', 'category': 'PACKAGING_SUBSIDY', 'title': 'Eco Food Thermal Delivery Bags & Foil Liners', 'amount': 25, 'recurring': False, 'method': 'Corporate Bank'},
-    {'id': 'OPEX-003', 'date': '2026-10-01', 'category': 'SOFTWARE_HOSTING', 'title': 'Cloud Server & Database (Cloudways / AWS)', 'amount': 12, 'recurring': True, 'method': 'Corporate Card'},
-    {'id': 'OPEX-004', 'date': '2026-10-01', 'category': 'SALARIES_WAGES', 'title': 'Customer Service & Dispatch Operations Stipend', 'amount': 35, 'recurring': True, 'method': 'Direct Bank Transfer'},
+    {'id': 'OPEX-001', 'date': '2026-10-01', 'category': 'SALES_MARKETING', 'subcategory': 'ADVERTISING', 'cost_type': 'VARIABLE', 'vendor': 'Meta Platforms', 'title': 'Meta & Instagram Ads (Klang Valley Foodie campaign)', 'amount': 45, 'recurring': True, 'method': 'Corporate Credit Card'},
+    {'id': 'OPEX-002', 'date': '2026-10-01', 'category': 'PLATFORM_OPERATIONS', 'subcategory': 'PACKAGING_SUBSIDY', 'cost_type': 'ONE_OFF', 'vendor': '', 'title': 'Eco Food Thermal Delivery Bags & Foil Liners', 'amount': 25, 'recurring': False, 'method': 'Corporate Bank'},
+    {'id': 'OPEX-003', 'date': '2026-10-01', 'category': 'TECHNOLOGY', 'subcategory': 'CLOUD_HOSTING', 'cost_type': 'VARIABLE', 'vendor': 'Amazon Web Services', 'title': 'Cloud Server & Database (Cloudways / AWS)', 'amount': 12, 'recurring': True, 'method': 'Corporate Card'},
+    {'id': 'OPEX-004', 'date': '2026-10-01', 'category': 'PREMISES', 'subcategory': 'ELECTRICITY', 'cost_type': 'VARIABLE', 'vendor': 'Building management', 'title': 'Office electricity bill (June to August)', 'amount': 35, 'recurring': True, 'method': 'Direct Bank Transfer', 'service_start': '2026-06-01', 'service_end': '2026-08-31'},
 ]
 
 

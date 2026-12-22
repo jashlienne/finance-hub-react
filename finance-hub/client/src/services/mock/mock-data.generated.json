@@ -1317,40 +1317,72 @@
       {
         "id": "OPEX-001",
         "expense_date": "2026-10-01",
-        "category": "MARKETING_ADS",
+        "category": "SALES_MARKETING",
+        "subcategory": "ADVERTISING",
         "title": "Meta & Instagram Ads (Klang Valley Foodie campaign)",
         "amount": "45",
         "is_recurring": true,
+        "cost_type": "VARIABLE",
+        "vendor": "Meta Platforms",
+        "department": "",
+        "service_start": null,
+        "service_end": null,
+        "invoice_number": "",
+        "tax_amount": "0",
         "payment_method": "Corporate Credit Card",
         "status": "APPROVED"
       },
       {
         "id": "OPEX-002",
         "expense_date": "2026-10-01",
-        "category": "PACKAGING_SUBSIDY",
+        "category": "PLATFORM_OPERATIONS",
+        "subcategory": "PACKAGING_SUBSIDY",
         "title": "Eco Food Thermal Delivery Bags & Foil Liners",
         "amount": "25",
         "is_recurring": false,
+        "cost_type": "ONE_OFF",
+        "vendor": "",
+        "department": "",
+        "service_start": null,
+        "service_end": null,
+        "invoice_number": "",
+        "tax_amount": "0",
         "payment_method": "Corporate Bank",
         "status": "APPROVED"
       },
       {
         "id": "OPEX-003",
         "expense_date": "2026-10-01",
-        "category": "SOFTWARE_HOSTING",
+        "category": "TECHNOLOGY",
+        "subcategory": "CLOUD_HOSTING",
         "title": "Cloud Server & Database (Cloudways / AWS)",
         "amount": "12",
         "is_recurring": true,
+        "cost_type": "VARIABLE",
+        "vendor": "Amazon Web Services",
+        "department": "",
+        "service_start": null,
+        "service_end": null,
+        "invoice_number": "",
+        "tax_amount": "0",
         "payment_method": "Corporate Card",
         "status": "APPROVED"
       },
       {
         "id": "OPEX-004",
         "expense_date": "2026-10-01",
-        "category": "SALARIES_WAGES",
-        "title": "Customer Service & Dispatch Operations Stipend",
+        "category": "PREMISES",
+        "subcategory": "ELECTRICITY",
+        "title": "Office electricity bill (June to August)",
         "amount": "35",
         "is_recurring": true,
+        "cost_type": "VARIABLE",
+        "vendor": "Building management",
+        "department": "",
+        "service_start": "2026-06-01",
+        "service_end": "2026-08-31",
+        "invoice_number": "",
+        "tax_amount": "0",
         "payment_method": "Direct Bank Transfer",
         "status": "APPROVED"
       }
@@ -1360,22 +1392,254 @@
       "recurring_total": "92.00",
       "by_category": [
         {
-          "category": "MARKETING_ADS",
+          "category": "SALES_MARKETING",
           "total": "45.00"
         },
         {
-          "category": "SALARIES_WAGES",
+          "category": "PREMISES",
           "total": "35.00"
         },
         {
-          "category": "PACKAGING_SUBSIDY",
+          "category": "PLATFORM_OPERATIONS",
           "total": "25.00"
         },
         {
-          "category": "SOFTWARE_HOSTING",
+          "category": "TECHNOLOGY",
           "total": "12.00"
+        }
+      ],
+      "by_subcategory": [
+        {
+          "category": "SALES_MARKETING",
+          "subcategory": "ADVERTISING",
+          "total": "45.00"
+        },
+        {
+          "category": "PREMISES",
+          "subcategory": "ELECTRICITY",
+          "total": "35.00"
+        },
+        {
+          "category": "PLATFORM_OPERATIONS",
+          "subcategory": "PACKAGING_SUBSIDY",
+          "total": "25.00"
+        },
+        {
+          "category": "TECHNOLOGY",
+          "subcategory": "CLOUD_HOSTING",
+          "total": "12.00"
+        }
+      ],
+      "by_cost_type": [
+        {
+          "cost_type": "VARIABLE",
+          "total": "92.00"
+        },
+        {
+          "cost_type": "ONE_OFF",
+          "total": "25.00"
         }
       ]
     }
+  },
+  "expense_categories": {
+    "results": [
+      {
+        "code": "PREMISES",
+        "name": "Premises",
+        "children": [
+          {
+            "code": "RENT",
+            "name": "Rent",
+            "is_active": true
+          },
+          {
+            "code": "ELECTRICITY",
+            "name": "Electricity",
+            "is_active": true
+          },
+          {
+            "code": "WATER",
+            "name": "Water",
+            "is_active": true
+          },
+          {
+            "code": "BUILDING_SERVICES",
+            "name": "Building services",
+            "is_active": true
+          },
+          {
+            "code": "REPAIRS_MAINTENANCE",
+            "name": "Repairs and maintenance",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "OFFICE_OPERATIONS",
+        "name": "Office operations",
+        "children": [
+          {
+            "code": "OFFICE_SUPPLIES",
+            "name": "Office supplies",
+            "is_active": true
+          },
+          {
+            "code": "EQUIPMENT_RENTAL_PURCHASE",
+            "name": "Equipment rental and purchase",
+            "is_active": true
+          },
+          {
+            "code": "PANTRY_CLEANING",
+            "name": "Pantry and cleaning",
+            "is_active": true
+          },
+          {
+            "code": "COURIER_PRINTING",
+            "name": "Courier and printing",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "TECHNOLOGY",
+        "name": "Technology",
+        "children": [
+          {
+            "code": "SOFTWARE_SUBSCRIPTIONS",
+            "name": "Software subscriptions",
+            "is_active": true
+          },
+          {
+            "code": "CLOUD_HOSTING",
+            "name": "Cloud hosting",
+            "is_active": true
+          },
+          {
+            "code": "INTERNET_TELECOM",
+            "name": "Internet and telecom",
+            "is_active": true
+          },
+          {
+            "code": "SOFTWARE_DEVELOPMENT",
+            "name": "Software development and contractors",
+            "is_active": true
+          },
+          {
+            "code": "IT_HARDWARE",
+            "name": "IT hardware",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "SALES_MARKETING",
+        "name": "Sales and marketing",
+        "children": [
+          {
+            "code": "ADVERTISING",
+            "name": "Advertising",
+            "is_active": true
+          },
+          {
+            "code": "PROMOTIONS_ONBOARDING",
+            "name": "Promotions and merchant onboarding",
+            "is_active": true
+          },
+          {
+            "code": "EVENTS_MATERIALS",
+            "name": "Events and materials",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "PLATFORM_OPERATIONS",
+        "name": "Platform operations",
+        "children": [
+          {
+            "code": "PACKAGING_SUBSIDY",
+            "name": "Packaging subsidy",
+            "is_active": true
+          },
+          {
+            "code": "INCENTIVES",
+            "name": "Rider and merchant incentives",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "PEOPLE",
+        "name": "People (not payroll)",
+        "children": [
+          {
+            "code": "STAFF_CLAIMS_TRAVEL",
+            "name": "Staff claims and travel",
+            "is_active": true
+          },
+          {
+            "code": "TRAINING_RECRUITMENT",
+            "name": "Training and recruitment",
+            "is_active": true
+          },
+          {
+            "code": "STAFF_WELFARE",
+            "name": "Staff welfare",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "PROFESSIONAL_COMPLIANCE",
+        "name": "Professional and compliance",
+        "children": [
+          {
+            "code": "ACCOUNTING_AUDIT",
+            "name": "Accounting and audit",
+            "is_active": true
+          },
+          {
+            "code": "LEGAL",
+            "name": "Legal",
+            "is_active": true
+          },
+          {
+            "code": "LICENCES_REGISTRATIONS",
+            "name": "Licences and registrations",
+            "is_active": true
+          },
+          {
+            "code": "INSURANCE",
+            "name": "Insurance",
+            "is_active": true
+          },
+          {
+            "code": "BANK_CHARGES",
+            "name": "Bank charges",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      },
+      {
+        "code": "OTHER",
+        "name": "Other",
+        "children": [
+          {
+            "code": "MISCELLANEOUS",
+            "name": "Miscellaneous",
+            "is_active": true
+          }
+        ],
+        "is_active": true
+      }
+    ]
   }
 }

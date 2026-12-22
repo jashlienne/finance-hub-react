@@ -6,4 +6,5 @@ urlpatterns = [
     path("", include("apps.finance.reconciliation.api.urls")),
     path("", include("apps.finance.payouts.api.urls")),
     path("", include("apps.finance.expenses.api.urls")),
+    path("", include("apps.finance.approvals.api.urls")),
 ]

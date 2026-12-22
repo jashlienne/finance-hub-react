@@ -15,6 +15,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
 from apps.finance.expenses.domain import ExpenseFact, expense_summary  # noqa: E402
+from apps.finance.expenses.taxonomy import DEFAULT_TAXONOMY  # noqa: E402
 from apps.finance.hub.fixtures_demo import (  # noqa: E402
     EXPENSES, LALAMOVE_CSV, ORDERS, PARTNERS, TNG_CSV, demo_financials, demo_opex_total,
 )
@@ -39,6 +40,10 @@ def jsonable(value):
     if isinstance(value, (list, tuple)):
         return [jsonable(v) for v in value]
     return value
+
+
+def _category_tree():
+    return [{"code": c, "name": n, "children": [{"code": sc, "name": sn} for sc, sn in kids]} for c, n, kids in DEFAULT_TAXONOMY]
 
 
 def main():
@@ -75,10 +80,16 @@ def main():
         [PayableOrder(o["ref"], o["chef"], partners[o["chef"]]["brand"], D(o["partner_share"])) for o in ORDERS],
         {p["id"]: (True, False) for p in PARTNERS if p["id"] != "chef-05"},
     )
-    expenses = [{"id": e["id"], "expense_date": e["date"], "category": e["category"], "title": e["title"],
-                 "amount": D(e["amount"]), "is_recurring": e["recurring"], "payment_method": e["method"], "status": "APPROVED"}
+    expenses = [{"id": e["id"], "expense_date": e["date"], "category": e["category"], "subcategory": e["subcategory"],
+                 "title": e["title"], "amount": D(e["amount"]), "is_recurring": e["recurring"],
+                 "cost_type": e["cost_type"], "vendor": e["vendor"], "department": "",
+                 "service_start": e.get("service_start"), "service_end": e.get("service_end"),
+                 "invoice_number": "", "tax_amount": D(0), "payment_method": e["method"], "status": "APPROVED"}
                 for e in EXPENSES]
-    opex = expense_summary([ExpenseFact(e["category"], D(e["amount"]), e["recurring"]) for e in EXPENSES])
+    opex = expense_summary([ExpenseFact(e["category"], D(e["amount"]), e["recurring"], subcategory=e["subcategory"],
+                                        cost_type=e["cost_type"]) for e in EXPENSES])
+    categories = [{**top, "is_active": True, "children": [{**c, "is_active": True} for c in top["children"]]}
+                  for top in _category_tree()]
 
     data = {
         "summary": {"boss": visible_summary(summary, True), "finance_staff": visible_summary(summary, False)},
@@ -87,6 +98,7 @@ def main():
         "reconciliation": recon,
         "payables": payables,
         "expenses": {"results": expenses, "summary": opex},
+        "expense_categories": {"results": categories},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(jsonable(data), indent=2) + "\n", encoding="utf-8")

@@ -13,7 +13,9 @@ export type ReconRow = {
 };
 export type ReconResponse = { provider: string; label: string; results: ReconRow[]; sample_csv?: string; by_status?: Record<string, number>; summary?: { by_status: Record<string, number> } };
 export type Payable = { partner_id: string; partner_name: string; order_count: number; amount: Money; can_pay: boolean; hold_reason: string };
-export type ExpenseRow = { id: string; expense_date: string; category: string; title: string; amount: Money; is_recurring: boolean; payment_method: string; status: string };
-export type ExpensesResponse = { results: ExpenseRow[]; summary: { total: Money; recurring_total: Money; by_category: { category: string; total: Money }[] } };
+export type ExpenseRow = { id: string; expense_date: string; category: string; subcategory: string; title: string; amount: Money; is_recurring: boolean; cost_type: string; vendor: string; department: string; service_start: string | null; service_end: string | null; invoice_number: string; tax_amount: Money; payment_method: string; status: string };
+export type ExpenseCategoryNode = { code: string; name: string; is_active: boolean; children: { code: string; name: string; is_active: boolean }[] };
+export type ExpenseCategoriesResponse = { results: ExpenseCategoryNode[] };
+export type ExpensesResponse = { results: ExpenseRow[]; summary: { total: Money; recurring_total: Money; by_category: { category: string; total: Money }[]; by_subcategory: { category: string; subcategory: string; total: Money }[]; by_cost_type: { cost_type: string; total: Money }[] } };
 export type Partner = { id: string; display_name: string };
 export type Preview = { total_amount: Money; commission_amount: Money; partner_share: Money; mdr_amount: Money; delivery_margin: Money; platform_net: Money };

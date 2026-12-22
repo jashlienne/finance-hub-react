@@ -2,7 +2,7 @@
 import { api } from "@/services/client";
 import { USE_MOCK } from "@/context/SessionProvider";
 import mock from "@/services/mock/mock-data.generated.json";
-import type { ExpensesResponse, OrderRow, Partner, Payable, Preview, ReconResponse, SummaryResponse } from "@/types/finance";
+import type { ExpenseCategoriesResponse, ExpensesResponse, OrderRow, Partner, Payable, Preview, ReconResponse, SummaryResponse } from "@/types/finance";
 
 const M = mock as any;
 const view = (canProfit: boolean) => (canProfit ? "boss" : "finance_staff");
@@ -29,6 +29,7 @@ export const financeApi = {
   archive: (provider: string) => USE_MOCK ? later({ archived: 0 }) : api<{ archived: number }>(`/finance/reconciliation/${provider}/archive/`, { method: "POST" }),
   payables: async (): Promise<Payable[]> => USE_MOCK ? later(M.payables) : (await api<{ results: Payable[] }>("/finance/payouts/payables/")).results,
   expenses: (): Promise<ExpensesResponse> => USE_MOCK ? later(M.expenses) : api("/finance/expenses/"),
+  expenseCategories: (): Promise<ExpenseCategoriesResponse> => USE_MOCK ? later(M.expense_categories) : api("/finance/expenses/categories/"),
   addExpense: (v: Record<string, unknown>) => USE_MOCK ? later({ ok: true }) : api("/finance/expenses/", { method: "POST", json: v }),
   exportOrdersUrl: "/api/v1/finance/reports/orders.csv",
 };

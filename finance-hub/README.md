@@ -41,6 +41,7 @@ export $(grep -v '^#' ../.env | xargs)
 python manage.py makemigrations
 DATABASE_URL=$MIGRATOR_DATABASE_URL python manage.py migrate
 sudo -u postgres psql -d mak_finance -f ../db/post_migrate/lock_ledger_tables.sql
+python manage.py seed_expense_categories              # default expense categories (safe to run again)
 python manage.py createsuperuser                      # a Django superuser = boss
 python manage.py runserver
 ```
