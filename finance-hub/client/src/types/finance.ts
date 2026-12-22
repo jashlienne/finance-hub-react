@@ -19,3 +19,18 @@ export type ExpenseCategoriesResponse = { results: ExpenseCategoryNode[] };
 export type ExpensesResponse = { results: ExpenseRow[]; summary: { total: Money; recurring_total: Money; by_category: { category: string; total: Money }[]; by_subcategory: { category: string; subcategory: string; total: Money }[]; by_cost_type: { cost_type: string; total: Money }[] } };
 export type Partner = { id: string; display_name: string };
 export type Preview = { total_amount: Money; commission_amount: Money; partner_share: Money; mdr_amount: Money; delivery_margin: Money; platform_net: Money };
+
+export type ApprovalRow = {
+  id: string;
+  kind: string;          // expense | payout_batch | refund | ...
+  amount: string;
+  note: string;
+  status: string;        // pending | approved | rejected | returned
+  target_type: string;
+  target_id: string;
+  requested_by: string;
+  requested_at: string;
+  decided_by: string;
+  decided_at: string | null;
+  decision_note: string;
+};

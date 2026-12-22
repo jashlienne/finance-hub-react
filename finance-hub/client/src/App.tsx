@@ -8,6 +8,7 @@ import { Dashboard } from "@/pages/Dashboard/Dashboard";
 import { OrdersPage } from "@/pages/Transactions/OrdersPage";
 import { ExpensesPage } from "@/pages/Transactions/ExpensesPage";
 import { PartnerPayables } from "@/pages/Transactions/PartnerPayables";
+import { ApprovalsPage } from "@/pages/Approvals/ApprovalsPage"; 
 
 function Layout() {
   return <SessionProvider><ModuleShell title="Mak Finance Hub" nav={financeNav}><Outlet /></ModuleShell></SessionProvider>;
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="payouts/partners" element={<PartnerPayables />} />
           <Route path="settlements/tng" element={<ReconciliationWorkbench key="tng" provider="tng" />} />
           <Route path="delivery/lalamove" element={<ReconciliationWorkbench key="lalamove" provider="lalamove" />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="*" element={<ComingSoon />} />
         </Route>
       </Routes>

@@ -3,6 +3,7 @@ import { api } from "@/services/client";
 import { USE_MOCK } from "@/context/SessionProvider";
 import mock from "@/services/mock/mock-data.generated.json";
 import type { ExpenseCategoriesResponse, ExpensesResponse, OrderRow, Partner, Payable, Preview, ReconResponse, SummaryResponse } from "@/types/finance";
+import type { ApprovalRow } from "@/types/finance";
 
 const M = mock as any;
 const view = (canProfit: boolean) => (canProfit ? "boss" : "finance_staff");
@@ -31,5 +32,13 @@ export const financeApi = {
   expenses: (): Promise<ExpensesResponse> => USE_MOCK ? later(M.expenses) : api("/finance/expenses/"),
   expenseCategories: (): Promise<ExpenseCategoriesResponse> => USE_MOCK ? later(M.expense_categories) : api("/finance/expenses/categories/"),
   addExpense: (v: Record<string, unknown>) => USE_MOCK ? later({ ok: true }) : api("/finance/expenses/", { method: "POST", json: v }),
+  approvals: async (status: "pending" | "decided" = "pending"): Promise<ApprovalRow[]> => {
+    if (!USE_MOCK) return (await api<{ results: ApprovalRow[] }>(`/finance/approvals/?status=${status}`)).results;
+    return later([] as ApprovalRow[]);   // mock: empty until we add demo rows
+  },
+  decideApproval: (id: string, decision: "approved" | "rejected" | "returned", note = "") =>
+    api<ApprovalRow>(`/finance/approvals/${id}/decide/`, { method: "POST", json: { decision, note } }),
   exportOrdersUrl: "/api/v1/finance/reports/orders.csv",
+
 };
+

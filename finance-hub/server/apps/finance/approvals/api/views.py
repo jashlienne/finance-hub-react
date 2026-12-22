@@ -15,7 +15,7 @@ FINANCE = Module.FINANCE
 
 def approval_row(r) -> dict:
     return {
-        "id": str(r.pk), "kind": r.kind, "amount": r.amount, "note": r.note, "status": r.status,
+        "id": str(r.pk), "kind": r.kind, "amount": str(r.amount), "note": r.note, "status": r.status,
         "target_type": r.target_type, "target_id": str(r.target_id),
         "requested_by": r.requested_by.email, "requested_at": r.created_at.isoformat(),
         "decided_by": r.decided_by.email if r.decided_by_id else "",

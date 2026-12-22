@@ -15,7 +15,7 @@ export const financeNav: NavGroup[] = [
     { label: "Expenses (OPEX)", href: "/finance/expenses", icon: "🧮", capability: "view_transactions", status: "ready" },
     { label: "Sales commission", href: "/finance/commission", icon: "🎯", capability: "manage_commission", status: "soon", blurb: "KPI-based commission statements for the sales team." } ] },
   { id: "controls", label: "Controls", items: [
-    { label: "Approvals", href: "/finance/approvals", icon: "✅", capability: "approve", status: "soon", blurb: "Everything waiting for the boss: payouts, refunds, expenses." },
+    { label: "Approvals", href: "/finance/approvals", icon: "✅", capability: "approve", status: "ready", blurb: "Everything waiting for the boss: payouts, refunds, expenses." },
     { label: "Audit log", href: "/finance/audit", icon: "🔍", capability: "view_audit_log", status: "soon", blurb: "Who did what, when. Read-only." } ] },
   { id: "accounting", label: "Accounting", items: [
     { label: "Ledger & periods", href: "/finance/ledger", icon: "📒", capability: "view_ledger", status: "soon", blurb: "Journal entries and month-end close." },
